@@ -3,7 +3,7 @@ export const demoActivities = [
   {
     id: 'sample-movement-01',
     title: 'A slower kind of Sunday',
-    category: 'Movement',
+    category: 'Fitness & Physical Wellness',
     description: 'A gentle movement session for all experience levels.',
     startsAt: '2026-12-06T09:00:00+07:00',
     city: 'Demo City',
@@ -24,7 +24,7 @@ export const demoActivities = [
   {
     id: 'sample-mindfulness-02',
     title: 'Make room to breathe',
-    category: 'Mindfulness',
+    category: 'Mental & Emotional Wellness',
     description: 'A small-group guided breathing and relaxation session.',
     startsAt: '2026-12-07T17:30:00+07:00',
     city: 'Demo City',
@@ -45,7 +45,7 @@ export const demoActivities = [
   {
     id: 'sample-food-03',
     title: 'Everyday food, made thoughtfully',
-    category: 'Food',
+    category: 'Nutrition & Healthy Eating',
     description: 'An introductory workshop about balanced everyday meals.',
     startsAt: '2026-12-08T11:00:00+07:00',
     city: 'Demo City',
@@ -66,7 +66,7 @@ export const demoActivities = [
   {
     id: 'sample-online-04',
     title: 'A desk break that feels good',
-    category: 'Movement',
+    category: 'Fitness & Physical Wellness',
     description: 'A short online mobility session designed for busy days.',
     startsAt: '2026-12-09T12:15:00+07:00',
     city: 'Online',
@@ -87,7 +87,7 @@ export const demoActivities = [
   {
     id: 'sample-wellness-05',
     title: 'A gentle community health check-in',
-    category: 'Wellness',
+    category: 'Health & Medical Wellness',
     description: 'A welcoming drop-in with optional blood pressure and pulse checks. No diagnosis or treatment is provided.',
     startsAt: '2026-12-12T10:00:00+07:00',
     city: 'Demo City',

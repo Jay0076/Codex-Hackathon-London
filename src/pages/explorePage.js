@@ -1,10 +1,11 @@
 import './bangkokCalendar.js';
 import { demoActivities } from '../data/demoActivities.js';
+import { ACTIVITY_CATEGORIES } from '../data/activityCategories.js';
 import { getVisibleActivities } from '../data/activitySelector.js';
 import { renderActivityCard } from '../components/activityCard.js';
 import { renderMapPanel } from '../components/mapPanel.js';
 
-const categories = ['All', 'Movement', 'Mindfulness', 'Food', 'Wellness'];
+const categories = ['All', ...ACTIVITY_CATEGORIES];
 
 export function renderExplorePage({ preferences, user, healthProfile, state }) {
   const activities = getVisibleActivities(preferences, state, healthProfile);
