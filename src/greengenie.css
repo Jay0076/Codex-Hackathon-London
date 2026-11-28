@@ -37,3 +37,19 @@ body,.app-frame { background:#f7f6f0; }
 .view-button,.sort-control,.sort-control select { font-size:12px; }
 @media (min-width:760px) { .hero-copy { font-size:17px; } .photo-activity-card .activity-card-info { padding:22px; } .page-wrap { padding-bottom:70px; } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
+.community-page h1,.community-page h2 { font-family:var(--font-sans); }
+.community-heading > div { flex:1; min-width:0; }
+.community-heading .hero-copy { max-width:none; font-size:16px; line-height:1.5; }
+.community-heading .mobile-kicker,.community-heading .eyebrow { font-size:11px; }
+.feed-section-heading h2 { font-size:17px; }
+.find-events-link,.feed-results-heading,.community-tab,.post-topic,.post-card-bottom .member-link,.post-card-bottom .social-action { font-size:12px; }
+.community-post h2 { font-size:16px; }
+.post-card-bottom .member-avatar { width:26px; height:26px; font-size:10px; }
+.post-media-badge { font-size:11px; }
+.member-avatar { font-family:var(--font-sans); }
+.avatar-small { width:28px; height:28px; font-size:10px; }
+.avatar-tiny { width:26px; height:26px; font-size:9px; }
+@media (max-width:350px) {
+  .community-heading .hero-copy { font-size:15px; }
+  .community-tab,.post-card-bottom .member-link { font-size:11px; }
+}
