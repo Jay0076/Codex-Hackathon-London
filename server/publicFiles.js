@@ -12,11 +12,12 @@ function error(res, status, message, headers = {}) {
 export async function servePublicFile(req, res, projectRoot) {
   if (!['GET', 'HEAD'].includes(req.method)) return error(res, 405, 'Method not allowed.');
   const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-  const asset = /^\/assets\/community\/[a-z0-9-]+\.(webp|jpg|jpeg|png|mp4|webm)$/.test(path);
+  const asset = /^\/assets\/community\/[a-z0-9-]+\.(webp|jpg|jpeg|png|mp4|webm)$/.test(path)
+    || /^\/assets\/guide\/[a-z0-9-]+\.(webp|jpg)$/.test(path);
   const catalogue = cataloguePaths.has(path);
   if (path !== '/' && path !== '/index.html' && !catalogue && !asset && (!path.startsWith('/src/') || !['.js', '.css'].includes(extname(path)))) return error(res, 404, 'Not found.');
   const filename = resolve(projectRoot, `.${path === '/' ? '/index.html' : path}`);
-  if (!catalogue && filename !== resolve(projectRoot, 'index.html') && !filename.startsWith(resolve(projectRoot, 'src') + sep) && !(asset && filename.startsWith(resolve(projectRoot, 'assets/community') + sep))) return error(res, 404, 'Not found.');
+  if (!catalogue && filename !== resolve(projectRoot, 'index.html') && !filename.startsWith(resolve(projectRoot, 'src') + sep) && !(asset && filename.startsWith(resolve(projectRoot, 'assets') + sep))) return error(res, 404, 'Not found.');
   const content = await readFile(filename);
   const headers = { 'Content-Type': mime[extname(filename)], 'Content-Length': content.length, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes' };
   let start = 0, end = content.length - 1, status = 200;
