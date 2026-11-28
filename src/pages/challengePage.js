@@ -4,7 +4,7 @@ import { getCommunityActivities } from '../data/communityActivities.js';
 
 const esc = value => String(value ?? '').replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[c]));
 
-export function renderChallengePage({ user, healthProfile } = {}) {
+export function renderChallengePage({ user, healthProfile, preferences } = {}) {
   const state = getChallengeState();
   const allActivities = getCommunityState();
   const registrations = allActivities.registrations;
@@ -12,7 +12,7 @@ export function renderChallengePage({ user, healthProfile } = {}) {
   const activities = state.activityIds.map(id => getCommunityActivities().find(activity => activity.id === id)).filter(Boolean);
   const steps = Array.from({ length: 6 }, (_, index) => ({ number: index + 1, activity: activities[index] || null }));
   const healthSummary = healthProfile
-    ? `<div class="challenge-profile-summary"><span>YOUR PROFILE</span><strong>${esc(user?.displayName || 'WellDay member')}</strong><p>Age ${esc(healthProfile.age)} · ${esc(healthProfile.gender)} · ${esc(healthProfile.heightCm)} cm · ${esc(healthProfile.weightKg)} kg</p><a href="#/profile">Edit profile →</a></div>`
+    ? `<div class="challenge-profile-summary"><span>YOUR PROFILE</span><strong>${esc(user?.displayName || 'WellDay member')}</strong><p>Age ${esc(healthProfile.age)} · ${esc(healthProfile.gender)} · ${esc(healthProfile.heightCm)} cm · ${esc(healthProfile.weightKg)} kg${preferences?.interests?.length ? ` · ${preferences.interests.map(esc).join(' · ')}` : ''}</p><a href="#/profile">Edit profile →</a></div>`
     : user ? `<a class="challenge-profile-summary" href="#/profile"><span>PERSONALISE YOUR PATH</span><strong>Complete your profile</strong><p>Add your details and activity interests.</p></a>` : '';
 
   return `
