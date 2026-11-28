@@ -69,3 +69,15 @@
 .wh-more-metrics { margin: 0 0 20px; border: 1px solid var(--wh-border); border-radius: 10px; padding: 0 16px; background: var(--paper); }.wh-more-metrics > summary { padding: 14px 0; min-height: 48px; font-size: 13px; font-weight: 600; }.wh-more-metrics > summary > span { font-size: 11px; font-weight: 400; color: var(--wh-muted); margin-left: 8px; }.wh-extra-metrics { margin: 0 0 16px; }.wh-extra-metrics .wh-stat { padding: 16px; }.wh-extra-metrics .wh-stat strong { font-size: 25px; }
 .wh-chart-tabs:has(select) { border: 0; padding: 0; }.well-health .wh-chart-tabs > select { width: 100%; max-width: 260px; min-height: 44px; font-size: 12px; }
 @media (max-width: 650px) { .wh-metric-group > .wh-field-pair { padding-inline: 12px; }.wh-metric-group > summary { padding-inline: 12px; }.wh-more-metrics > summary > span { display: block; margin: 4px 0 0 15px; }.wh-extra-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }.wh-extra-metrics .wh-stat { padding: 13px 11px; }.wh-extra-metrics .wh-stat strong { font-size: 22px; }.well-health .wh-chart-tabs > select { max-width: none; font-size: 16px; } }
+
+
+/* WellDay dashboard visual refinement: aligns health data views with the editorial Explore theme. */
+.well-health { background: var(--cream, #f5f3ea); }
+.well-health .wh-heading h1 { color: var(--ink); }
+.well-health .wh-heading h1::first-letter { color: var(--green); }
+.well-health .wh-panel, .well-health .wh-stat { box-shadow: 0 8px 24px rgba(38, 61, 49, .05); }
+.well-health .wh-metric-row .wh-stat:first-child { background: var(--sage, #eaf0e3); border-color: #cad8be; }
+.well-health .wh-chart-panel { background: #fffefa; }
+.well-health .wh-chart-line { stroke: var(--green); stroke-width: 2.6; }
+.well-health .wh-chart-area { fill: #dfead6; }
+.well-health .wh-demo-footer { color: #6a756c; }
