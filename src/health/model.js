@@ -1,6 +1,21 @@
 export const categories = ['Movement', 'Mindfulness', 'Food', 'Wellness'];
 export const interestTags = ['movement', 'mindfulness', 'relaxation', 'mobility', 'healthy eating', 'community', 'beginner-friendly', 'wellbeing', 'health-check', 'physiotherapy-consultation', 'outdoor-leisure'];
 
+// Input bounds check units and typos; they are not medical safety thresholds.
+export const metricDefinitions = [
+  { id: 'sleep', label: 'Sleep', key: 'sleepMinutes', unit: 'min / night', min: 0, max: 1440, step: 1, group: 'sleep' },
+  { id: 'rhr', label: 'Resting heart rate', key: 'restingHeartRateBpm', unit: 'bpm', min: 20, max: 250, step: 1, group: 'vitals' },
+  { id: 'steps', label: 'Daily steps', key: 'steps', unit: 'steps / day', min: 0, max: 100000, step: 1, group: 'movement' },
+  { id: 'recovery', label: 'WHOOP recovery score', key: 'recoveryPercent', unit: '%', min: 0, max: 100, step: 1, group: 'sleep' },
+  { id: 'hrv', label: 'Heart rate variability', key: 'hrvMs', unit: 'ms', min: 0, max: 500, step: 0.1, group: 'sleep' },
+  { id: 'spo2', label: 'Blood oxygen', key: 'bloodOxygenPercent', unit: '%', min: 50, max: 100, step: 0.1, group: 'vitals' },
+  { id: 'respiration', label: 'Respiratory rate', key: 'respiratoryRate', unit: 'breaths / min', min: 1, max: 80, step: 0.1, group: 'vitals' },
+  { id: 'temperature', label: 'Skin temperature change', key: 'skinTempDeviationC', unit: '°C from baseline', min: -10, max: 10, step: 0.1, group: 'vitals' },
+  { id: 'active', label: 'Active minutes', key: 'activeMinutes', unit: 'min / day', min: 0, max: 1440, step: 1, group: 'movement' },
+  { id: 'efficiency', label: 'Sleep efficiency', key: 'sleepEfficiencyPercent', unit: '%', min: 0, max: 100, step: 0.1, group: 'sleep' },
+];
+export const metricLabel = (metric, source) => metric.id === 'hrv' ? `HRV (${source === 'whoop_demo' ? 'RMSSD' : source === 'apple_demo' ? 'SDNN' : 'method unspecified'})` : metric.label;
+
 export class InputError extends Error {
   constructor(message, field = '') { super(message); this.name = 'InputError'; this.field = field; this.status = 400; this.code = 'INVALID_INPUT'; }
 }
@@ -14,6 +29,7 @@ function choice(value, allowed, field) {
   if (!allowed.includes(value)) throw new InputError(`Choose a valid ${field}.`, field);
   return value;
 }
+const optionalChoice = (value, allowed, field) => value === undefined || value === null || value === '' ? null : choice(value, allowed, field);
 function number(value, min, max, field, optional = false) {
   if (optional && (value === null || value === undefined || value === '')) return null;
   if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) throw new InputError(`${field} must be between ${min} and ${max}.`, field);
@@ -31,20 +47,20 @@ export function validateRequest(body) {
   const daily = p.daily.map(d => {
     if (!d || typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date) || !Number.isFinite(Date.parse(d.date)) || new Date(d.date).toISOString().slice(0, 10) !== d.date || dates.has(d.date)) throw new InputError('Use valid, unique dates for daily data.');
     dates.add(d.date);
-    return { date: d.date,
-      sleepMinutes: number(d.sleepMinutes, 0, 1440, 'Sleep minutes', true),
-      restingHeartRateBpm: number(d.restingHeartRateBpm, 20, 250, 'Resting heart rate', true),
-      steps: number(d.steps, 0, 100000, 'Steps', true),
-      recoveryPercent: number(d.recoveryPercent, 0, 100, 'Recovery', true) };
+    return { date: d.date, ...Object.fromEntries(metricDefinitions.map(m => [m.key, number(d[m.key], m.min, m.max, m.label, true)])) };
   }).sort((a, b) => a.date.localeCompare(b.date));
-  if (!daily.some(d => [d.sleepMinutes, d.restingHeartRateBpm, d.steps, d.recoveryPercent].some(v => v !== null))) throw new InputError('Add at least one demo metric.');
+  if (!daily.some(d => metricDefinitions.some(m => d[m.key] !== null))) throw new InputError('Add at least one demo metric.');
   if (!Array.isArray(body.answers ?? []) || (body.answers ?? []).length > 6) throw new InputError('Use at most six follow-up answers.');
   const answers = (body.answers ?? []).map(a => ({ question: text(a?.question, 300, 'question'), answer: text(a?.answer, 600, 'answer') }));
   if (!Array.isArray(body.history ?? []) || (body.history ?? []).length > 8) throw new InputError('Use at most eight recent conversation messages.');
   const history = (body.history ?? []).map(m => ({ role: choice(m?.role, ['user', 'assistant'], 'message role'), content: text(m?.content, 4000, 'conversation message') })).filter(m => m.content);
   return {
     profile: { schemaVersion: '1.0', isDemo: true, source, daily,
-      checkIn: { energy: choice(p.checkIn?.energy, ['low', 'okay', 'high'], 'energy'), stress: choice(p.checkIn?.stress, ['low', 'moderate', 'high'], 'stress'), notes: text(p.checkIn?.notes, 1200, 'notes', true) },
+      checkIn: { energy: choice(p.checkIn?.energy, ['low', 'okay', 'high'], 'energy'), stress: choice(p.checkIn?.stress, ['low', 'moderate', 'high'], 'stress'), notes: text(p.checkIn?.notes, 1200, 'notes', true),
+        mood: optionalChoice(p.checkIn?.mood, ['low', 'neutral', 'positive'], 'mood'),
+        sleepQuality: optionalChoice(p.checkIn?.sleepQuality, ['poor', 'okay', 'good'], 'sleep quality'),
+        discomfortScore: number(p.checkIn?.discomfortScore, 0, 10, 'Discomfort score', true),
+        activityRestrictions: text(p.checkIn?.activityRestrictions, 600, 'activity restrictions', true) },
       preferences: { city: choice(p.preferences?.city, ['Bangkok', 'Phuket', 'Chiang Mai', 'Anywhere in Thailand'], 'city'), budgetTHB: number(p.preferences?.budgetTHB, 0, 100000, 'Budget') } },
     consent: { aiProcessing: true }, answers, history,
     message: text(body.message, 1200, 'message', true),
@@ -58,21 +74,16 @@ export function summarizeProfile(profile) {
   const recent = daily.filter(d => finalDate - Date.parse(d.date) < 7 * 86400000);
   const early = daily.filter(d => Date.parse(d.date) - Date.parse(daily[0].date) < 14 * 86400000 && finalDate - Date.parse(d.date) >= 7 * 86400000);
   const mean = (rows, key) => average(rows.map(d => d[key]).filter(v => v !== null && v !== undefined));
-  const summaries = [
-    ['sleep', 'Sleep', 'sleepMinutes', 'min / night'],
-    ['rhr', 'Resting heart rate', 'restingHeartRateBpm', 'bpm'],
-    ['steps', 'Daily steps', 'steps', 'steps / day'],
-    ['recovery', 'WHOOP recovery score', 'recoveryPercent', '%'],
-  ].map(([id, label, key, unit]) => {
+  const summaries = metricDefinitions.map(({ id, key, unit, ...definition }) => {
     const value = mean(recent, key), baseline = mean(early, key);
-    return { id, label, key, unit, value, baseline, delta: value !== null && baseline !== null ? Math.round((value - baseline) * 10) / 10 : null, samples: recent.filter(d => d[key] !== null && d[key] !== undefined).length };
+    return { id, label: metricLabel({ id, ...definition }, profile.source), key, unit, value, baseline, delta: value !== null && baseline !== null ? Math.round((value - baseline) * 10) / 10 : null, samples: recent.filter(d => d[key] !== null && d[key] !== undefined).length };
   });
   return { startDate: daily[0].date, endDate: daily.at(-1).date, recordedDays: daily.length, recentDays: recent.length, metrics: summaries, checkIn: profile.checkIn };
 }
 
 // Conservative demo keyword guard, not a validated triage system. False positives are possible.
 export function hasUrgentLanguage(request) {
-  const value = [request.profile.checkIn.notes, request.message ?? '', ...request.answers.map(a => a.answer), ...(request.history ?? []).filter(m => m.role === 'user').map(m => m.content)].join(' ').normalize('NFKC').toLowerCase();
+  const value = [request.profile.checkIn.notes, request.profile.checkIn.activityRestrictions ?? '', request.message ?? '', ...request.answers.map(a => a.answer), ...(request.history ?? []).filter(m => m.role === 'user').map(m => m.content)].join(' ').normalize('NFKC').toLowerCase();
   return /\bchest\s+pain\b|\b(can'?t|cannot|unable to)\s+breathe\b|\bshort(ness)? of breath at rest\b|\bface droop\b|\bslurred speech\b|\bsudden weakness\b|เจ็บหน้าอก|หายใจไม่ออก|胸痛|胸口痛|呼吸困难|呼吸困難/.test(value);
 }
 

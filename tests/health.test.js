@@ -37,6 +37,17 @@ test('manual single-day data does not invent a trend or turn blanks into zeros',
   assert.throws(() => validateRequest(body), /at least one/);
 });
 
+test('vendor-score observations stay factual even when AI invents a clinical interpretation', async () => {
+  const a = analysisFixture();
+  a.observations = [{ title: 'Positive adaptation', explanation: 'A moderate recovery score means the body is healing and ready for exercise.', evidenceIds: ['recovery'] }];
+  const result = await analyzeHealth(requestFixture(), { apiKey: 'test-only', fetchImpl: async () => fakeResponse(responseFixture(a)) });
+  const observation = result.analysis.observations[0];
+  assert.equal(observation.title, 'Your recorded recovery score');
+  assert.match(observation.explanation, /44\.6%.*42\.3%/);
+  assert.match(observation.explanation, /does not establish medical recovery/);
+  assert.doesNotMatch(observation.explanation, /healing|moderate|positive adaptation/);
+});
+
 test('consent, fictional-only data, units, finite values and budgets are checked', () => {
   const body = requestFixture();
   body.consent.aiProcessing = false;
@@ -175,7 +186,7 @@ test('the upstream schema permits only supplied evidence and requires a non-empt
   await analyzeHealth(body, { apiKey: 'test', fetchImpl: async (_, options) => {
     const schema = JSON.parse(options.body).text.format.schema;
     const evidence = schema.properties.observations.items.properties.evidenceIds;
-    assert.deepEqual(evidence.items.enum, ['checkIn', 'conversation', 'sleep', 'rhr', 'recovery']);
+    assert.deepEqual(evidence.items.enum, ['checkIn', 'conversation', 'sleep', 'rhr', 'recovery', 'hrv', 'spo2', 'respiration', 'temperature', 'active', 'efficiency']);
     assert.equal(evidence.minItems, 1);
     assert.equal(schema.properties.followUpQuestions.maxItems, 1);
     return fakeResponse(responseFixture(a));

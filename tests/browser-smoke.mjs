@@ -18,6 +18,12 @@ try {
   const go = async view => {
     await page.locator(`a[href="#/health/${view}"]`).first().click();
     await page.waitForURL(`**/#/health/${view}`);
+    if (view === 'chat') {
+      await page.locator('.wh-ai-entry').first().waitFor();
+      assert.equal(await page.locator('.wh-ai-entry').count(), 3);
+      await page.locator('a[href="#/health/chat/conversation"]').click();
+      await page.waitForURL('**/#/health/chat/conversation');
+    }
     await page.locator(`[data-health-page] .${({ collect: 'wh-collect-layout', data: stateHasData ? 'wh-metric-row' : 'wh-empty', chat: stateHasData ? 'wh-chat-layout' : 'wh-empty' })[view]}`).waitFor();
   };
   let stateHasData = false;
@@ -38,10 +44,10 @@ try {
   await page.getByRole('button', { name: 'Load demo data', exact: true }).click();
   stateHasData = true;
   await page.locator('.wh-metric-row').waitFor();
-  assert.equal(await page.locator('.wh-stat').count(), 3);
+  assert.equal(await page.locator('.wh-stat').count(), 9);
   assert.match(await page.locator('.wh-metric-row').innerText(), /Daily steps/);
   assert.equal(await page.locator('[data-chat-form]').count(), 0);
-  await page.locator('[data-chart="steps"]').click();
+  await page.getByRole('combobox', { name: 'Choose a metric', exact: true }).selectOption('steps');
   assert.match(await page.locator('.wh-chart-top h2').innerText(), /steps/);
   await page.screenshot({ path: 'tmp/health-data-desktop.png', fullPage: true });
   pass('collection loads data into a dedicated read-only snapshot with switchable trends');
@@ -86,7 +92,7 @@ try {
   assert.equal(requests.at(-1).profile.preferences.city, 'Phuket');
   pass('applying preferences is explicit; preference edits invalidate the old brief without breaking quick replies');
   await go('data');
-  assert.equal(await page.locator('.wh-stat').count(), 3);
+  assert.equal(await page.locator('.wh-stat').count(), 9);
   await go('chat');
   assert.equal(await page.locator('.wh-message.assistant').count(), 3);
   pass('saved data and conversation survive navigation between the separate pages');
@@ -196,6 +202,7 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   pass('all three pages fit 375px mobile and landscape with reduced motion');
   await page.locator('[data-source="manual"]').click();
+  for (const group of await page.locator('.wh-metric-group').all()) if (await group.getAttribute('open') === null) await group.locator('summary').click();
   for (const name of ['sleepMinutes', 'restingHeartRateBpm', 'steps']) await page.locator(`[data-metric="${name}"]`).fill('');
   await page.getByRole('button', { name: 'Save manual entry', exact: true }).click();
   assert.match(await page.locator('.wh-error').innerText(), /at least one/);
