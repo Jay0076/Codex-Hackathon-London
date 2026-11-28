@@ -58,5 +58,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try { loadEnvFile(resolve(projectRoot, '.env.local')); } catch (error) { if (error.code !== 'ENOENT') throw error; }
   const port = Number(process.env.PORT || 4173);
   const host = process.env.HOST || '127.0.0.1';
-  createApp().listen(port, host, () => console.log(`Wellness demo: http://${host}:${port}/#/health\nOpenAI: ${process.env.OPENAI_API_KEY?.trim() ? 'configured' : 'add OPENAI_API_KEY to .env.local and restart'}`));
+  const server = createApp();
+  server.on('error', error => {
+    console.error(error.code === 'EADDRINUSE' ? `Port ${port} is already in use. Keep the other demo running and set PORT to a different local port before restarting.` : `Could not start the demo (${error.code || 'unknown error'}).`);
+    process.exitCode = 1;
+  });
+  server.listen(port, host, () => console.log(`Wellness demo: http://${host}:${server.address().port}/#/health\nOpenAI: ${process.env.OPENAI_API_KEY?.trim() ? 'configured' : 'add OPENAI_API_KEY to .env.local and restart'}`));
 }
