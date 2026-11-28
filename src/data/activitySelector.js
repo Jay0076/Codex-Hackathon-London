@@ -1,33 +1,37 @@
-import { getExploreActivities } from './activityCatalogue.js';
-import { activityStartDate, activityEndDate, dayKey } from './activitySchedule.js';
+import { demoActivities } from './demoActivities.js';
 
-/** One filtered activity pool for Calendar and List, retaining unknown provider fields. */
-export function getVisibleActivities(preferences, state, records = getExploreActivities(), now = new Date()) {
-  let activities = [...records];
+/** Demo-only client-side filters and ranking over the shared sample activity records. */
+export function getVisibleActivities(preferences, state, healthProfile = null) {
+  let activities = [...demoActivities];
   const { filters } = state;
+  const distanceFor = activity => state.location && activity.coordinates
+    ? distanceKm(state.location, activity.coordinates)
+    : activity.distanceKm;
 
   if (state.category !== 'All') activities = activities.filter((activity) => activity.category === state.category);
-  if (filters.source && filters.source !== 'all') activities = activities.filter(activity => activity.sourceKind === filters.source);
-  if (filters.area && filters.area !== 'all') activities = activities.filter(activity => filters.area === 'Online' ? activity.format === 'online' : activity.city === filters.area);
-  if (filters.price !== 'any') activities = activities.filter(activity => filters.price === 'free' ? activity.pricingMode === 'free' : filters.price === 'unknown' ? activity.priceTHB == null && activity.pricingMode !== 'free' : activity.pricingMode !== 'free' && (Number.isFinite(activity.priceTHB) || ['paid', 'pay-at-venue'].includes(activity.pricingMode)));
+  if (filters.price !== 'any') activities = activities.filter((activity) => filters.price === 'free' ? activity.pricingMode === 'free' : activity.pricingMode !== 'free');
   if (filters.intensity !== 'any') activities = activities.filter((activity) => activity.intensity === filters.intensity);
   if (filters.setting !== 'any') activities = activities.filter((activity) => activity.setting === filters.setting);
-  if (filters.language !== 'any') activities = activities.filter(activity => (activity.languages || []).some(language => language.toLowerCase().includes(filters.language)));
-  const today = dayKey(now), until = dayKey(new Date(new Date(now).getTime() + 14 * 86400000));
-  if (filters.date === 'today') activities = activities.filter(activity => activityStartDate(activity) && activityStartDate(activity) <= today && activityEndDate(activity) >= today);
-  if (filters.date === 'week') activities = activities.filter(activity => activityStartDate(activity) && activityStartDate(activity) <= until && activityEndDate(activity) >= today);
+  if (filters.language !== 'any') activities = activities.filter((activity) => activity.languages.some((language) => language.toLowerCase().includes(filters.language)));
+  if (filters.radius !== 'any' && (state.sampleLocation || state.location)) activities = activities.filter((activity) => activity.format === 'online' || distanceFor(activity) <= Number(filters.radius));
+  if (filters.area === 'demo' && state.sampleLocation) activities = activities.filter((activity) => activity.format === 'online' || activity.placeName.includes('Demo District'));
+  if (filters.date === 'today') activities = activities.filter((activity) => new Date(activity.startsAt).toDateString() === new Date().toDateString());
+  if (filters.date === 'week') activities = activities.filter((activity) => new Date(activity.startsAt).getTime() < Date.now() + 14 * 24 * 60 * 60 * 1000);
 
-  const tagsFor = (activity) => [...(activity.interestTags || []), activity.category.toLowerCase()];
+  const tagsFor = (activity) => [...activity.interestTags, activity.category.toLowerCase()];
   const matchingInterest = (activity) => preferences?.interests?.find((interest) => tagsFor(activity).some((tag) => tag.toLowerCase().includes(interest.toLowerCase())));
   const score = (activity) => {
     const matched = preferences?.interests?.filter((interest) => tagsFor(activity).some((tag) => tag.toLowerCase().includes(interest.toLowerCase()))).length || 0;
-    return matched + (preferences?.intensity && preferences.intensity !== 'any' && activity.intensity === preferences.intensity ? 0.25 : 0);
+    const paceMatch = preferences?.intensity && preferences.intensity !== 'any' && activity.intensity === preferences.intensity ? 0.25 : 0;
+    const ageMatch = Number(healthProfile?.age) >= 60 && activity.ageFriendly ? 1.5 : 0;
+    return matched + paceMatch + ageMatch;
   };
   const sorters = {
-    forYou: (a, b) => score(b) - score(a) || (b.popularity ?? -1) - (a.popularity ?? -1),
-    soonest: (a, b) => `${activityStartDate(a) || '9999'}T${a.startTime || '99:99'}`.localeCompare(`${activityStartDate(b) || '9999'}T${b.startTime || '99:99'}`),
-    popular: (a, b) => (b.popularity ?? -1) - (a.popularity ?? -1),
-    price: (a, b) => (a.pricingMode === 'free' ? 0 : a.priceTHB ?? Infinity) - (b.pricingMode === 'free' ? 0 : b.priceTHB ?? Infinity),
+    forYou: (a, b) => score(b) - score(a) || b.popularity - a.popularity,
+    nearest: (a, b) => distanceFor(a) - distanceFor(b),
+    soonest: (a, b) => new Date(a.startsAt) - new Date(b.startsAt),
+    popular: (a, b) => b.popularity - a.popularity,
+    price: (a, b) => (a.priceTHB ?? 0) - (b.priceTHB ?? 0),
   };
   activities.sort(sorters[state.sort] || sorters.forYou);
 
@@ -35,7 +39,16 @@ export function getVisibleActivities(preferences, state, records = getExploreAct
     const matched = matchingInterest(activity);
     return {
       ...activity,
-      matchReason: preferences?.interests?.length && matched ? `Because you like ${matched}` : null,
+      distanceKm: activity.format === 'online' ? 0 : Math.round(distanceFor(activity) * 10) / 10,
+      matchReason: preferences?.interests?.length && matched ? `Because you like ${matched}` : Number(healthProfile?.age) >= 60 && activity.ageFriendly ? 'A welcoming, gentle community activity' : null,
     };
   });
+}
+
+function distanceKm(from, to) {
+  const radians = degrees => degrees * Math.PI / 180;
+  const lat = radians(to.lat - from.lat);
+  const lng = radians(to.lng - from.lng);
+  const a = Math.sin(lat / 2) ** 2 + Math.cos(radians(from.lat)) * Math.cos(radians(to.lat)) * Math.sin(lng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
