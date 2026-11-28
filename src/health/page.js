@@ -2,6 +2,7 @@ import { createDemoProfile, personas, sourceLabels } from './data.js';
 import { summarizeProfile, validateRequest, metricDefinitions, metricLabel } from './model.js';
 import { getCommunityActivities } from '../data/communityActivities.js';
 import { recommendHealthEvents } from './recommendations.js';
+import { getChallengeHealthCheckpoints } from './collectionStore.js';
 
 const freshState = () => ({ source: 'whoop_demo', personaId: 'nok', draft: createDemoProfile(), profile: null, metric: 'sleep', consent: false, messages: [], result: null, report: null, reportError: '', task: null, context: null, composer: '', busy: false, formError: '', chatError: '', retry: null, status: null });
 let state = freshState();
@@ -109,8 +110,14 @@ function chartView(summary) {
   const valueLabel = value => metricValue({ ...active, value });
   return `<div class="wh-chart-top"><h2>Your ${active.label.toLowerCase()} over time</h2><div class="wh-chart-tabs" role="group" aria-label="Choose a metric"><select data-chart-select aria-label="Choose a metric">${metrics.map(m => opt(m.id, m.label, active.id)).join('')}</select></div></div><div class="wh-chart-range"><span>${esc(valueLabel(max))}</span><span>Recorded values · not a clinical score</span></div><svg class="wh-trend-chart" viewBox="0 0 760 200" role="img" aria-label="${esc(active.label)} across ${values.length} fictional days, from ${esc(valueLabel(values[0][active.key]))} to ${esc(valueLabel(values.at(-1)[active.key]))}"><path d="M16 40H744M16 102H744M16 165H744" fill="none" stroke="currentColor" class="wh-chart-grid"/><polygon points="16,195 ${line} 744,195" class="wh-chart-area"/><polyline points="${line}" fill="none" class="wh-chart-line"/>${coords.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="3" class="wh-chart-point"><title>${values[i].date}: ${esc(valueLabel(values[i][active.key]))}</title></circle>`).join('')}</svg><div class="wh-chart-dates"><span>${summary.startDate}</span><span>${esc(valueLabel(min))}–${esc(valueLabel(max))}</span><span>${summary.endDate}</span></div>`;
 }
+function challengeCheckpointView() {
+  const records = getChallengeHealthCheckpoints();
+  const cards = records.map(record => '<article class="wh-stat"><span>Day ' + record.day + ' · Health checkpoint</span><strong>' + esc(record.weightKg) + ' kg</strong><small>' + (record.heightCm == null ? 'Height not provided' : 'Height · ' + esc(record.heightCm) + ' cm') + ' · ' + new Date(record.recordedAt).toLocaleDateString('en-GB') + '</small>' + (record.note ? '<small>' + esc(record.note) + '</small>' : '') + '</article>').join('');
+  return '<section class="wh-panel wh-chart-panel"><span class="wh-label">SNACK CHALLENGE</span><h2>Weekly body measurements</h2><p class="wh-caption">Checkpoint entries saved in this browser. They are kept separate from AI analysis.</p>' + (records.length ? '<div class="wh-metric-row">' + cards + '</div>' : '<p class="wh-caption">Your Day 7 and Day 14 check-ins will appear here.</p>') + '</section>';
+}
+
 function dataView() {
-  if (!state.profile) return `${pageTitle('Your health snapshot.', 'A clear view of the data you choose to add.')}${empty('No data to view yet.', 'Choose a demo source or add a fictional manual entry to get started.')}`;
+  if (!state.profile) return `${pageTitle('Your health snapshot.', 'A clear view of the data you choose to add.')}${empty('No data to view yet.', 'Choose a demo source or add a fictional manual entry to get started.')}${challengeCheckpointView()}`;
   const summary = summarizeProfile(state.profile);
   const metrics = summary.metrics.filter(m => m.value !== null);
   const stat = m => `<article class="wh-stat"><span>${esc(m.label)}</span><strong>${esc(metricValue(m))}</strong><small>${m.samples} ${m.samples === 1 ? 'reading' : 'readings'} in the final ${summary.recentDays} ${summary.recentDays === 1 ? 'day' : 'days'}</small></article>`;
@@ -118,7 +125,7 @@ function dataView() {
   const c = state.profile.checkIn;
   const tags = [`Energy · ${c.energy}`, `Stress · ${c.stress}`, ...(c.sleepQuality ? [`Sleep quality · ${c.sleepQuality}`] : []), ...(c.mood ? [`Mood · ${c.mood}`] : []), ...(c.discomfortScore != null ? [`Discomfort · ${c.discomfortScore}/10`] : [])];
   return `${pageTitle('Your health snapshot.', `${esc(sourceName())} · ${summary.startDate} to ${summary.endDate}`, linkButton('collect', 'Change data', true))}
-    <div class="wh-metric-row">${metrics.slice(0, 3).map(stat).join('')}</div>
+    ${challengeCheckpointView()}<div class="wh-metric-row">${metrics.slice(0, 3).map(stat).join('')}</div>
     ${metrics.length > 3 ? `<details class="wh-more-metrics"><summary>More health indicators <span>${metrics.length - 3} additional metrics</span></summary><div class="wh-metric-row wh-extra-metrics">${metrics.slice(3).map(stat).join('')}</div></details>` : ''}
     <section class="wh-panel wh-chart-panel" data-chart-panel>${chartView(summary)}</section>
     <div class="wh-data-bottom"><section class="wh-panel wh-checkin"><span class="wh-label">THE REST OF THE PICTURE</span><h2>How the day feels.</h2><div class="wh-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div><p>${esc(c.notes) || 'No extra context added.'}</p>${c.activityRestrictions ? `<p><strong>Activity restrictions</strong><br>${esc(c.activityRestrictions)}</p>` : ''}</section><aside class="wh-data-invite"><span class="wh-entrance-icon">${icon('chat')}</span><h2>Want to talk it through?</h2><p>Ask AI about these patterns, or what to consider before choosing an activity.</p>${linkButton('chat/conversation', 'Open AI conversation')}</aside></div>

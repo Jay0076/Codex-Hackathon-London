@@ -1,3 +1,4 @@
+import { saveChallengeHealthCheckpoint } from './health/collectionStore.js';
 import { renderShell } from './components/appShell.js';
 import { renderExplorePage } from './pages/explorePage.js';
 import { renderChallengePage } from './pages/challengePage.js';
@@ -268,10 +269,30 @@ document.addEventListener('click', (event) => {
   const trigger = event.target.closest('[data-quest-day]');
   if (!trigger) return;
   const day = Number(trigger.dataset.questDay);
-  if (!Number.isInteger(day)) return;
+  if (!Number.isInteger(day) || day === 6 || day === 13) return;
   const saved = JSON.parse(localStorage.getItem(QUEST_KEY) || '{"completed":[]}');
   const completed = new Set(saved.completed || []);
   completed.add(day);
+  localStorage.setItem(QUEST_KEY, JSON.stringify({ completed: [...completed] }));
+  renderApp(document.querySelector('#app'));
+});
+
+document.addEventListener('submit', (event) => {
+  const form = event.target.closest('[data-quest-health-form]');
+  if (!form) return;
+  event.preventDefault();
+  const day = Number(form.dataset.day);
+  if (![7, 14].includes(day)) return;
+  const values = new FormData(form);
+  saveChallengeHealthCheckpoint({
+    day,
+    weightKg: Number(values.get('weightKg')),
+    heightCm: values.get('heightCm') ? Number(values.get('heightCm')) : null,
+    note: String(values.get('note') || '').trim(),
+  });
+  const saved = JSON.parse(localStorage.getItem(QUEST_KEY) || '{"completed":[]}');
+  const completed = new Set(saved.completed || []);
+  completed.add(day - 1);
   localStorage.setItem(QUEST_KEY, JSON.stringify({ completed: [...completed] }));
   renderApp(document.querySelector('#app'));
 });
