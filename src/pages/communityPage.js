@@ -7,7 +7,6 @@ import { escapeHTML as esc, icon, avatar, memberLink, formatDate, postVisual, re
 const topics = ['All', 'Movement', 'Mindfulness', 'Food', 'Wellness'];
 let selectedTopic = 'All';
 let searchQuery = '';
-let selectedMediaType = 'all';
 const activityById = (id) => getCommunityActivities().find((activity) => activity.id === id);
 const demoNote = () => `<p class="community-demo-note">Demo community · fictional people · your changes stay on this device</p>`;
 const backLink = (href = '#/community', text = 'Back to community') => `<a class="community-back" href="${href}">${icon('back')}${text}</a>`;
@@ -64,7 +63,7 @@ export function renderCommunityPage() {
   return `<section class="page-wrap community-page community-discover">
     <div class="community-heading"><div><div class="mobile-kicker">GOOD DAYS, SHARED</div><div class="eyebrow"><span class="eyebrow-line"></span>GOOD DAYS, SHARED</div><h1>Community<span class="heading-period">.</span></h1><p class="hero-copy">Little discoveries. Familiar faces. Your kind of day.</p></div><button class="social-button create-post-button" type="button" data-open-composer>${icon('plus')}<span>Create a post</span></button></div>
     <div class="community-search"><label class="sr-only" for="community-search">Search community</label>${icon('search')}<input id="community-search" type="search" data-community-search value="${esc(searchQuery)}" maxlength="120" placeholder="Search stories, people, or topics" autocomplete="off" /><button class="social-icon-button" data-clear-search type="button" aria-label="Clear search" ${searchQuery ? '' : 'hidden'}>${icon('close')}</button></div>
-    <div class="community-feed"><div class="feed-view-tabs" role="group" aria-label="Post format">${[['all', 'For you'], ['photos', 'Photos'], ['videos', 'Videos']].map(([value, label]) => `<button type="button" data-media-filter="${value}" class="feed-view-tab ${selectedMediaType === value ? 'is-active' : ''}" aria-pressed="${selectedMediaType === value}">${label}</button>`).join('')}<a href="#/explore" class="find-events-link">Find an activity ${icon('arrow')}</a></div>
+    <div class="community-feed"><div class="feed-section-heading"><h2>Latest posts</h2><a href="#/explore" class="find-events-link">Find an activity ${icon('arrow')}</a></div>
       <div class="community-tabs" role="group" aria-label="Filter posts by topic">${topics.map((topic) => `<button type="button" class="community-tab ${selectedTopic === topic ? 'is-active' : ''}" data-community-topic="${topic}" aria-pressed="${selectedTopic === topic}">${topic === 'All' ? 'All topics' : topic}</button>`).join('')}</div>
       <div class="feed-results-heading"><p data-search-status role="status" aria-live="polite">${esc(resultLabel(posts.length))}</p><span>Shared by the community</span></div>
       <div class="post-grid" data-post-grid>${feedMarkup(posts)}</div>
@@ -73,7 +72,7 @@ export function renderCommunityPage() {
   </section>`;
 }
 
-const filteredPosts = () => searchCommunityPosts(getCommunityState().posts, { query: searchQuery, topic: selectedTopic, type: selectedMediaType });
+const filteredPosts = () => searchCommunityPosts(getCommunityState().posts, { query: searchQuery, topic: selectedTopic });
 const resultLabel = (count) => `${count} ${searchQuery.trim() ? `results for “${searchQuery.trim()}”` : 'stories to explore'}`;
 const feedMarkup = (posts) => posts.map(renderPostCard).join('') || `${empty('No stories found', 'Try a different word or clear your filters to explore more.')}<button class="social-button secondary reset-feed-button" type="button" data-reset-search>Clear search and filters</button>`;
 
@@ -170,11 +169,6 @@ export function bindCommunityActions(root, refresh) {
       button.classList.toggle('is-active', selected);
       button.setAttribute('aria-pressed', String(selected));
     });
-    root.querySelectorAll('[data-media-filter]').forEach((button) => {
-      const selected = button.dataset.mediaFilter === selectedMediaType;
-      button.classList.toggle('is-active', selected);
-      button.setAttribute('aria-pressed', String(selected));
-    });
     mountAttachments();
   }
 
@@ -183,7 +177,6 @@ export function bindCommunityActions(root, refresh) {
     updateFeed();
   });
   root.querySelectorAll('[data-community-topic]').forEach((button) => button.addEventListener('click', () => { selectedTopic = button.dataset.communityTopic; updateFeed(); }));
-  root.querySelectorAll('[data-media-filter]').forEach((button) => button.addEventListener('click', () => { selectedMediaType = button.dataset.mediaFilter; updateFeed(); }));
 
   const clickHandler = (event) => {
     const like = event.target.closest('[data-like]');
@@ -201,7 +194,7 @@ export function bindCommunityActions(root, refresh) {
     }
     if (event.target.closest('[data-clear-search], [data-reset-search]')) {
       searchQuery = '';
-      if (event.target.closest('[data-reset-search]')) { selectedTopic = 'All'; selectedMediaType = 'all'; }
+      if (event.target.closest('[data-reset-search]')) selectedTopic = 'All';
       const input = root.querySelector('[data-community-search]');
       input.value = '';
       updateFeed();

@@ -17,7 +17,7 @@ Requires Node.js 22.7 or newer, without any packages. Open <http://127.0.0.1:417
 ### Suggested demo
 
 1. Open **Community**. It shows 16 fictional stories and 57 sample comments in a two-column feed with licensed photographic covers.
-2. Search a title, author, topic, hashtag, or activity name. Combine the search with topic buttons and the **Photos / Videos** filters. Clear the search or reset all filters from the empty state.
+2. Search a title, author, topic, hashtag, or activity name and combine it with topic buttons. All posts stay in one feed; photos and videos are attachments inside posts, with no separate media sections. Clear the search or reset topic filters from the empty state.
 3. Open a story. Browse its photo gallery, play the short nature video, like the post, and add a comment.
 4. Choose **Create a post**. Add a title, text, up to six media attachments, and an optional activity. Photos can be JPG, PNG, or WebP up to 5 MB each. A post can include one MP4/WebM video up to 20 MB alongside photos; total attachments must stay under 30 MB.
 5. Publish and refresh. Text, photos, videos, likes, and comments remain available on this device. A video badge opens a real playable video, not an animated placeholder.
@@ -76,7 +76,7 @@ State checks cover search combinations, media validation, safe rendering, additi
 社区保存在 `hmz-community` 分支，适配队友 #10 合入的最新 **WellDay** 手机优先界面；保留兴趣偏好、活动筛选和推荐逻辑。本轮无需登录，统一使用 **You** 身份。
 
 - 首页固定两列并排展示，包含 16 条虚构帖子、57 条样例评论和本地摄影封面。
-- 搜索可匹配帖子、作者、话题、标签和关联活动，并可组合话题与图文／视频筛选。
+- 搜索可匹配帖子、作者、话题、标签和关联活动，并可组合话题筛选。所有帖子在同一个信息流展示；图片和视频是帖子里的附件，没有独立的图片／视频栏目。
 - 帖子支持最多 6 个附件，可混合图片与 1 个视频；图片每张最多 5 MB，视频最多 20 MB，总计不超过 30 MB。支持多图切换和真实视频播放。
 - 上传媒体保存在当前浏览器的 IndexedDB；帖子、互动、报名和演示私信的文字数据保存在 localStorage。刷新后保留，但不会同步给其他用户。
 - 升级样例内容时保留用户已有帖子、评论、点赞和报名。演示私信不会真实送达，也不会自动编造回复。

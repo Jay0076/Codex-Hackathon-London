@@ -82,12 +82,11 @@ test('user text is escaped and unsupported image sources never render', () => {
   assert.ok(!postVisual({ image: '', title: '<script>x</script>', category: 'Food' }).includes('<script>'));
 });
 
-test('search combines words, authors, topic, and media type', () => {
+test('search combines words, authors, and topic in one feed', () => {
   const results = searchCommunityPosts(demoCommunityPosts, { query: 'MATCHA mali' });
   assert.ok(results.length > 0);
   assert.ok(results.every((post) => post.authorId === 'mali'));
-  assert.equal(searchCommunityPosts(demoCommunityPosts, { type: 'videos' }).length, 1);
-  assert.equal(searchCommunityPosts(demoCommunityPosts, { topic: 'Movement', type: 'videos' }).length, 0);
+  assert.ok(searchCommunityPosts(demoCommunityPosts, { topic: 'Movement' }).every((post) => post.category === 'Movement'));
   assert.equal(searchCommunityPosts(demoCommunityPosts, { query: 'nonexistentphrase' }).length, 0);
   assert.equal(searchCommunityPosts(demoCommunityPosts, { query: '  ' }).length, 16);
 });
