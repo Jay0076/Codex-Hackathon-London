@@ -1,5 +1,6 @@
 import { getCommunityActivities } from './communityActivities.js';
 import { demoCommunityPosts } from './demoCommunityPosts.js';
+import { profileStorage, profileScope, readCurrentUser } from './profileSession.js';
 
 export const CURRENT_MEMBER = 'you';
 export const COMMUNITY_STORAGE_KEY = 'picca.community.v1';
@@ -15,10 +16,12 @@ export const communityMembers = [
 ];
 
 export function getMember(id) {
+  const user = id === CURRENT_MEMBER ? readCurrentUser() : null;
+  if (user) return { ...communityMembers[0], name: user.displayName, initials: user.displayName.slice(0, 2).toUpperCase() };
   return communityMembers.find((member) => member.id === id);
 }
 
-function initialState() {
+export function createCommunityState() {
   return {
     version: 1,
     seedRevision: 2,
@@ -29,17 +32,15 @@ function initialState() {
       'sample-food-03': ['niran', 'pim', 'mali'],
       'sample-online-04': ['alex', 'pim'],
     },
-    threads: {
-      mali: [{ id: 'welcome', senderId: 'mali', text: 'Hi! Nice to meet another person exploring the community. What kind of activities are you interested in?', createdAt: '2026-11-28T08:00:00Z' }],
-    },
+    threads: {},
   };
 }
 
 let storageNotice = '';
 function loadState() {
   try {
-    const raw = localStorage.getItem(COMMUNITY_STORAGE_KEY);
-    if (!raw) return initialState();
+    const raw = profileStorage().getItem(COMMUNITY_STORAGE_KEY);
+    if (!raw) return createCommunityState();
     const saved = JSON.parse(raw);
     if (saved.version !== 1 || !Array.isArray(saved.posts) || !saved.registrations || !saved.threads ||
         !saved.posts.every((post) => post && typeof post.id === 'string' && typeof post.title === 'string' && typeof post.body === 'string' &&
@@ -65,21 +66,28 @@ function loadState() {
     return saved;
   } catch {
     storageNotice = 'Saved demo data could not be loaded. Sample content is shown.';
-    return initialState();
+    return createCommunityState();
   }
 }
 
 let state = loadState();
-export const getCommunityState = () => state;
-export const getStorageNotice = () => storageNotice;
+let scope = profileScope();
+let activeStorage = globalThis.localStorage;
+export function getCommunityState() {
+  if (scope !== profileScope() || activeStorage !== globalThis.localStorage) {
+    scope = profileScope(); activeStorage = globalThis.localStorage; storageNotice = ''; state = loadState();
+  }
+  return state;
+}
+export const getStorageNotice = () => { getCommunityState(); return storageNotice; };
 const uid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 
 function save(change) {
-  const next = structuredClone(state);
+  const next = structuredClone(getCommunityState());
   change(next);
   try {
-    localStorage.setItem(COMMUNITY_STORAGE_KEY, JSON.stringify(next));
+    profileStorage().setItem(COMMUNITY_STORAGE_KEY, JSON.stringify(next));
   } catch {
     throw new Error('Could not save in this browser. Try a smaller photo or enable browser storage. Your previous content is unchanged.');
   }

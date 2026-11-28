@@ -1,17 +1,19 @@
+import { profileStorage } from './profileSession.js';
+
 const KEY = 'wellday-snack-challenge-v1';
 
 const initial = () => ({ activityIds: [], completedActivityIds: [], checkpointComplete: false, rewardClaimed: false });
 
 export function getChallengeState() {
   try {
-    const state = JSON.parse(localStorage.getItem(KEY) || 'null');
+    const state = JSON.parse(profileStorage().getItem(KEY) || 'null');
     if (!state || !Array.isArray(state.activityIds) || !Array.isArray(state.completedActivityIds)) return initial();
     return { ...initial(), ...state };
   } catch { return initial(); }
 }
 
 function save(state) {
-  localStorage.setItem(KEY, JSON.stringify(state));
+  profileStorage().setItem(KEY, JSON.stringify(state));
   return state;
 }
 

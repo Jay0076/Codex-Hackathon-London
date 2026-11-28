@@ -1,12 +1,13 @@
 import { escapeHTML as esc } from './communityUI.js';
 import { activityGuestButton } from './activityGuests.js';
 import { getChallengeState } from '../data/challengeStore.js';
+import { normalizeActivityCategory } from '../data/activityCategories.js';
 
 const categoryPhotos = {
-  Movement: '/assets/community/yoga.webp',
-  Mindfulness: '/assets/community/journal.webp',
-  Food: '/assets/community/salad.webp',
-  Wellness: '/assets/community/forest.webp',
+  'Fitness & Physical Wellness': '/assets/community/yoga.webp',
+  'Mental & Emotional Wellness': '/assets/community/journal.webp',
+  'Nutrition & Healthy Eating': '/assets/community/salad.webp',
+  'Health & Medical Wellness': '/assets/community/forest.webp',
 };
 
 export function renderActivityCard(activity, index = 0, match = null) {
@@ -20,7 +21,7 @@ export function renderActivityCard(activity, index = 0, match = null) {
   return `
     <article class="event-card" style="--card-delay:${index * 70}ms">
       <a class="event-detail-link" href="#/activity/${encodeURIComponent(activity.id)}" aria-label="View ${esc(activity.title)}"><div class="event-art art-${index % 4}">
-        <img class="event-photo" src="${categoryPhotos[activity.category] || categoryPhotos.Wellness}" alt="" loading="lazy" />
+        <img class="event-photo" src="${categoryPhotos[normalizeActivityCategory(activity.category)] || categoryPhotos['Health & Medical Wellness']}" alt="" loading="lazy" />
         <span class="event-photo-shade" aria-hidden="true"></span>
         <span class="category-pill">${esc(activity.category)}</span>
       </div></a>

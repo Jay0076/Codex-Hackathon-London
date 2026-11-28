@@ -1,3 +1,5 @@
+import { validateJourneyContext } from './journey.js';
+
 export const categories = ['Movement', 'Mindfulness', 'Food', 'Wellness'];
 export const interestTags = ['movement', 'mindfulness', 'relaxation', 'mobility', 'healthy eating', 'community', 'beginner-friendly', 'wellbeing', 'health-check', 'physiotherapy-consultation', 'outdoor-leisure'];
 
@@ -39,30 +41,33 @@ function number(value, min, max, field, optional = false) {
 /** Whitelist fields; missing metrics stay null rather than becoming zero. */
 export function validateRequest(body) {
   if (body?.consent?.aiProcessing !== true) throw new InputError('Please consent before sending demo data to OpenAI.', 'consent');
-  const p = body.profile;
+  let journey;
+  try { journey = body.journey ? validateJourneyContext(body.journey) : null; }
+  catch (error) { throw new InputError(error.message, 'journey'); }
+  const p = body.profile ?? (journey?.checkIns.length ? { isDemo: true, schemaVersion: '1.0', source: 'manual', daily: [], checkIn: {}, preferences: body.preferences ?? { city: 'Anywhere in Thailand', budgetTHB: 0 } } : null);
   if (p?.isDemo !== true || p.schemaVersion !== '1.0') throw new InputError('This prototype accepts fictional demo profiles only.');
   const source = choice(p.source, ['whoop_demo', 'apple_demo', 'manual'], 'source');
-  if (!Array.isArray(p.daily) || p.daily.length < 1 || p.daily.length > 30) throw new InputError('Supply 1 to 30 days of demo data.');
+  if (!Array.isArray(p.daily) || p.daily.length < (journey?.checkIns.length ? 0 : 1) || p.daily.length > 30) throw new InputError('Supply 1 to 30 days of demo data, or a saved health check.');
   const dates = new Set();
   const daily = p.daily.map(d => {
     if (!d || typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date) || !Number.isFinite(Date.parse(d.date)) || new Date(d.date).toISOString().slice(0, 10) !== d.date || dates.has(d.date)) throw new InputError('Use valid, unique dates for daily data.');
     dates.add(d.date);
     return { date: d.date, ...Object.fromEntries(metricDefinitions.map(m => [m.key, number(d[m.key], m.min, m.max, m.label, true)])) };
   }).sort((a, b) => a.date.localeCompare(b.date));
-  if (!daily.some(d => metricDefinitions.some(m => d[m.key] !== null))) throw new InputError('Add at least one demo metric.');
+  if (!daily.some(d => metricDefinitions.some(m => d[m.key] !== null)) && !journey?.checkIns.length) throw new InputError('Add at least one demo metric or a saved health check.');
   if (!Array.isArray(body.answers ?? []) || (body.answers ?? []).length > 6) throw new InputError('Use at most six follow-up answers.');
   const answers = (body.answers ?? []).map(a => ({ question: text(a?.question, 300, 'question'), answer: text(a?.answer, 600, 'answer') }));
   if (!Array.isArray(body.history ?? []) || (body.history ?? []).length > 8) throw new InputError('Use at most eight recent conversation messages.');
   const history = (body.history ?? []).map(m => ({ role: choice(m?.role, ['user', 'assistant'], 'message role'), content: text(m?.content, 4000, 'conversation message') })).filter(m => m.content);
   return {
     profile: { schemaVersion: '1.0', isDemo: true, source, daily,
-      checkIn: { energy: choice(p.checkIn?.energy, ['low', 'okay', 'high'], 'energy'), stress: choice(p.checkIn?.stress, ['low', 'moderate', 'high'], 'stress'), notes: text(p.checkIn?.notes, 1200, 'notes', true),
+      checkIn: { energy: (daily.length ? choice : optionalChoice)(p.checkIn?.energy, ['low', 'okay', 'high'], 'energy'), stress: (daily.length ? choice : optionalChoice)(p.checkIn?.stress, ['low', 'moderate', 'high'], 'stress'), notes: text(p.checkIn?.notes, 1200, 'notes', true),
         mood: optionalChoice(p.checkIn?.mood, ['low', 'neutral', 'positive'], 'mood'),
         sleepQuality: optionalChoice(p.checkIn?.sleepQuality, ['poor', 'okay', 'good'], 'sleep quality'),
         discomfortScore: number(p.checkIn?.discomfortScore, 0, 10, 'Discomfort score', true),
         activityRestrictions: text(p.checkIn?.activityRestrictions, 600, 'activity restrictions', true) },
       preferences: { city: choice(p.preferences?.city, ['Bangkok', 'Phuket', 'Chiang Mai', 'Anywhere in Thailand'], 'city'), budgetTHB: number(p.preferences?.budgetTHB, 0, 100000, 'Budget') } },
-    consent: { aiProcessing: true }, answers, history,
+    consent: { aiProcessing: true }, answers, history, ...(journey ? { journey } : {}),
     message: text(body.message, 1200, 'message', true),
   };
 }
@@ -70,7 +75,7 @@ export function validateRequest(body) {
 const average = values => values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length * 10) / 10 : null;
 export function summarizeProfile(profile) {
   const daily = [...profile.daily].sort((a, b) => a.date.localeCompare(b.date));
-  const finalDate = Date.parse(daily.at(-1).date);
+  const finalDate = Date.parse(daily.at(-1)?.date);
   const recent = daily.filter(d => finalDate - Date.parse(d.date) < 7 * 86400000);
   const early = daily.filter(d => Date.parse(d.date) - Date.parse(daily[0].date) < 14 * 86400000 && finalDate - Date.parse(d.date) >= 7 * 86400000);
   const mean = (rows, key) => average(rows.map(d => d[key]).filter(v => v !== null && v !== undefined));
@@ -78,12 +83,12 @@ export function summarizeProfile(profile) {
     const value = mean(recent, key), baseline = mean(early, key);
     return { id, label: metricLabel({ id, ...definition }, profile.source), key, unit, value, baseline, delta: value !== null && baseline !== null ? Math.round((value - baseline) * 10) / 10 : null, samples: recent.filter(d => d[key] !== null && d[key] !== undefined).length };
   });
-  return { startDate: daily[0].date, endDate: daily.at(-1).date, recordedDays: daily.length, recentDays: recent.length, metrics: summaries, checkIn: profile.checkIn };
+  return { startDate: daily[0]?.date ?? null, endDate: daily.at(-1)?.date ?? null, recordedDays: daily.length, recentDays: recent.length, metrics: summaries, checkIn: profile.checkIn };
 }
 
 // Conservative demo keyword guard, not a validated triage system. False positives are possible.
 export function hasUrgentLanguage(request) {
-  const value = [request.profile.checkIn.notes, request.profile.checkIn.activityRestrictions ?? '', request.message ?? '', ...request.answers.map(a => a.answer), ...(request.history ?? []).filter(m => m.role === 'user').map(m => m.content)].join(' ').normalize('NFKC').toLowerCase();
+  const value = [request.profile.checkIn.notes, request.profile.checkIn.activityRestrictions ?? '', request.journey?.checkIns.at(-1)?.healthHistory ?? '', request.message ?? '', ...request.answers.map(a => a.answer), ...(request.history ?? []).filter(m => m.role === 'user').map(m => m.content)].join(' ').normalize('NFKC').toLowerCase();
   return /\bchest\s+pain\b|\b(can'?t|cannot|unable to)\s+breathe\b|\bshort(ness)? of breath at rest\b|\bface droop\b|\bslurred speech\b|\bsudden weakness\b|เจ็บหน้าอก|หายใจไม่ออก|胸痛|胸口痛|呼吸困难|呼吸困難/.test(value);
 }
 

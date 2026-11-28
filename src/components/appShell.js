@@ -8,7 +8,7 @@ const navigation = [
 ];
 
 export function renderShell({ route, content, user, healthProfile }) {
-  const activeRoute = ['post', 'activity', 'member'].includes(route) ? 'community' : route;
+  const activeRoute = route === 'health' ? 'profile' : ['post', 'activity', 'member'].includes(route) ? 'community' : route;
   return `
     <div class="app-frame ${route === 'welcome' || (route === 'profile' && (!user || !healthProfile)) ? 'onboarding-shell' : ''}">
       <a class="skip-link" href="#main-content" data-skip-main>Skip to content</a>
@@ -19,14 +19,11 @@ export function renderShell({ route, content, user, healthProfile }) {
         </a>
         <nav class="main-nav" aria-label="Main navigation">
           ${navigation.map(({ id, label, icon }) => `
-            <a class="nav-link ${activeRoute === id ? 'active' : ''}" href="#/${id}" data-route="${id}">
+            <a class="nav-link ${activeRoute === id ? 'active' : ''}" href="#/${id}" data-route="${id}" ${activeRoute === id ? 'aria-current="page"' : ''}>
               <span class="nav-icon" aria-hidden="true">${icon}</span>${label}
             </a>`).join('')}
         </nav>
         <div class="shell-actions">
-        <a class="header-health ${route === 'health' ? 'active' : ''}" href="#/health" aria-label="Health data and AI" title="Health data and AI" ${route === 'health' ? 'aria-current="page"' : ''}>
-          ${icon('heart')}<span class="header-health-label"><span>Data</span><span>&amp; AI</span></span>
-        </a>
         <a class="header-messages ${route === 'messages' ? 'active' : ''}" href="#/messages" aria-label="Messages" title="Messages">${icon('comment')}</a>
         <a class="profile-link ${route === 'profile' ? 'active' : ''}" href="#/profile" data-route="profile" aria-label="Profile and preferences" title="Profile and preferences">
           <span class="avatar">${user ? escapeHtml(user.displayName.slice(0, 1).toUpperCase()) : '✳'}</span><span>${user ? escapeHtml(user.displayName) : 'Sign in'}</span><span class="chevron">↗</span>
@@ -37,3 +34,4 @@ export function renderShell({ route, content, user, healthProfile }) {
       <footer class="site-footer"><span>WELLNESS, YOUR WAY</span><span class="footer-dot"></span><span>DEMO CONTENT · LOCAL DETAILS TO BE VERIFIED</span></footer>
     </div>`;
 }
+

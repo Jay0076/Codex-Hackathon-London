@@ -1,11 +1,12 @@
 import { categories, interestTags, metricDefinitions, validateRequest, summarizeProfile, hasUrgentLanguage, makeRecommendationContext } from '../src/health/model.js';
+import { summarizeJourney } from '../src/health/journey.js';
 
 const str = { type: 'string', minLength: 1, maxLength: 700 };
 const list = (items, maxItems = 5) => ({ type: 'array', items, maxItems });
 const object = properties => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 export const analysisSchema = object({
   summary: str,
-  observations: list(object({ title: str, explanation: str, evidenceIds: list({ type: 'string', enum: [...metricDefinitions.map(m => m.id), 'checkIn', 'answers', 'conversation'] }) }), 4),
+  observations: list(object({ title: str, explanation: str, evidenceIds: list({ type: 'string', enum: [...metricDefinitions.map(m => m.id), 'checkIn', 'answers', 'conversation', 'journey', 'activities'] }) }), 4),
   suggestions: list(str, 3),
   followUpQuestions: list(object({ id: { type: 'string', pattern: '^[a-z][a-z0-9_]{0,29}$' }, question: { ...str, maxLength: 300 }, options: list(str, 4) }), 3),
   activityPreferences: object({
@@ -30,7 +31,8 @@ function matches(value, schema) {
 }
 
 function availableEvidenceIds(request, summary) {
-  return ['checkIn', ...(request.answers.length ? ['answers'] : []), ...(request.message || request.history.length ? ['conversation'] : []), ...summary.metrics.filter(m => m.value !== null).map(m => m.id)];
+  const hasCheckIn = Object.values(request.profile.checkIn).some(value => value !== null && value !== '');
+  return [...(hasCheckIn ? ['checkIn'] : []), ...(request.journey?.checkIns.length ? ['journey'] : []), ...(request.journey?.activities.length ? ['activities'] : []), ...(request.answers.length ? ['answers'] : []), ...(request.message || request.history.length ? ['conversation'] : []), ...summary.metrics.filter(m => m.value !== null).map(m => m.id)];
 }
 
 /** Constrain the API to evidence that exists in this request, including non-empty citations. */
@@ -47,6 +49,19 @@ function validateAnalysis(value, request, summary) {
   if (!matches(value, schemaForRequest(request, summary))) throw new ApiError(502, 'INVALID_AI_RESPONSE', 'The AI response was incomplete. Please try again.');
   const available = new Set(availableEvidenceIds(request, summary));
   if (value.observations.some(o => !o.evidenceIds.length || o.evidenceIds.some(id => !available.has(id))) || new Set(value.followUpQuestions.map(q => q.id)).size !== value.followUpQuestions.length) throw new ApiError(502, 'INVALID_AI_RESPONSE', 'The AI response could not be linked to the supplied data. Please try again.');
+  // Body-measurement facts and direction stay deterministic and neutral, like vendor-score facts below.
+  if (request.journey?.checkIns.length) {
+    const journey = summarizeJourney(request.journey);
+    const change = journey.fromFirst;
+    const explanation = change ? `From ${journey.first.measuredAt.slice(0, 10)} to ${journey.latest.measuredAt.slice(0, 10)}, recorded weight changed from ${journey.first.weightKg} to ${journey.latest.weightKg} kg (${change.weightKg > 0 ? '+' : ''}${change.weightKg} kg). ${change.heightChanged ? 'Height also changed, affecting calculated BMI. ' : ''}${change.elapsedDays === 0 ? 'These readings do not establish a time trend. ' : ''}This change does not establish its cause, body-fat change or health status.` : 'One health check provides a starting point, not a trend or a medical diagnosis.';
+    let included = false;
+    value.observations = value.observations.flatMap(observation => {
+      if (!observation.evidenceIds.includes('journey')) return [observation];
+      if (included) return [];
+      included = true;
+      return [{ title: 'Your recorded measurements', explanation, evidenceIds: ['journey'] }];
+    });
+  }
   // Vendor scores have no clinical interpretation in this prototype. Keep their observations factual.
   const recovery = summary.metrics.find(m => m.id === 'recovery');
   if (recovery?.value !== null && recovery?.value !== undefined) {
@@ -70,7 +85,22 @@ function validateAnalysis(value, request, summary) {
   return value;
 }
 
-const instructions = `You are the wellness companion for a Thailand activity-discovery hackathon demo.
+const instructions = `You are the supportive weight-management companion for a Thailand hackathon demo, designed for people living with obesity.
+When a journey is supplied, connect its dated health checks and self-reported activities in a progress review.
+Use the supplied deterministic fromFirst and fromPrevious changes; distinguish measurement dates from upload dates.
+Describe facts first, then activities in the same period, uncertainty and small next steps. Cite journey for body measurements
+and activities only for actual supplied self-reports. Registration, saved classes, or a quest plan never prove attendance.
+Quest entries are self-reported tasks; a saved class or plan is not proof of taking the class. Same-day activities have unknown
+ordering. A temporal association does not show that activities caused weight change. Do not credit or blame particular events.
+With one health check, state that there is a baseline but no trend. Do not infer a trend from repeated same-time entries.
+Changes in entered height also change BMI; explicitly note this when applicable. Adult BMI is descriptive and is not applied
+under age 18. Do not classify or diagnose obesity from these four inputs, infer body fat, set weight-loss targets, prescribe
+calorie limits or medication, or label every decrease as success and every increase as failure. Gender is self-described;
+do not infer pregnancy, anatomy or hormone status. Ask about relevant context rather than assuming it. Respect a person's
+restrictions and focus on sustainable habits, comfort, consistency and wellbeing. Recommend appropriate professional review
+for concerning symptoms or unexplained changes without fabricating a risk score or diagnosing their cause.
+Never call a direction of weight or BMI change progress, success or improvement. Those terms may refer only to
+consistency or completed actions. Describe weight increases and decreases neutrally, without praise or blame.
 All data is fictional. Use English. Interpret the supplied evidence, ask useful follow-up questions,
 and prepare preferences for a separate activity catalogue. Never diagnose, estimate disease risk,
 promise treatment, prescribe medicines, or infer blood pressure, diabetes, injury severity or medical
@@ -85,7 +115,7 @@ on wearable scores. A stable heart rate, sleep pattern or vendor recovery score 
 postoperative recovery or medical clearance. Discuss recorded patterns separately from the procedure.
 When postoperative restrictions or clearance are uncertain, set requiresProfessionalClearance true
 and careGuidance.level professional_review, including on later conversation turns.
-Each observation MUST cite only evidenceIds with a supplied value: ${metricDefinitions.map(m => m.id).join('/')}/checkIn/answers/conversation.
+Each observation MUST cite only evidenceIds with a supplied value: ${metricDefinitions.map(m => m.id).join('/')}/checkIn/answers/conversation/journey/activities.
 HRV methods are source-labelled: WHOOP demo uses RMSSD, Apple demo uses SDNN, and manual HRV has an
 unspecified method. Do not compare different methods or infer diagnosis from HRV. Skin temperature
 change is a deviation from personal baseline in Celsius, not core body temperature or a fever reading.
@@ -131,7 +161,7 @@ export async function analyzeHealth(body, { apiKey = process.env.OPENAI_API_KEY,
       method: 'POST', signal: controller.signal,
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ model, store: false, max_output_tokens: 2600, instructions,
-        input: [{ role: 'user', content: JSON.stringify({ isDemo: true, source: request.profile.source, evidence: summary, preferences: request.profile.preferences, answers: request.answers, currentMessage: request.message, conversationHistory: request.history }) }],
+        input: [{ role: 'user', content: JSON.stringify({ isDemo: true, source: request.profile.source, evidence: summary, ...(request.journey ? { journey: summarizeJourney(request.journey) } : {}), preferences: request.profile.preferences, answers: request.answers, currentMessage: request.message, conversationHistory: request.history }) }],
         text: { format: { type: 'json_schema', name: 'wellness_analysis', strict: true, schema: schemaForRequest(request, summary) } },
       }),
     });

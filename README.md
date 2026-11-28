@@ -82,6 +82,16 @@ The `hmz-community` branch fits the latest WellDay UI and adds a searchable two-
 
 ## Health & AI module / 健康与 AI
 
+### Sample profile and fresh start / 演示用户与新用户
+
+- **Continue as Alex** loads a fictional month-long journey on first use: five health checks, six self-reported activities, seven completed quest steps, sample registrations, a community post and a demo message. Returning to Alex preserves edits rather than loading the sample again.
+- **Create account** creates a new local profile with empty personal history, preferences, progress, registrations and messages. Public activities and community stories remain available. Even a new profile named Alex starts empty.
+- Each profile has separate browser storage. Ending a session keeps its records and clears the active AI conversation, consent and recommendations. Profile changes also update other open tabs.
+- These are local demo profiles, not authenticated accounts or cross-device storage. AI calls still require explicit consent and a configured server-side API key; opening Alex never calls AI automatically.
+- Profile regression checks: `node --test tests/profile-session.test.js`. Optional UI checks: `node tests/profile-browser.mjs` with an existing Playwright installation (or set `PLAYWRIGHT_MODULE` and `CHROME_EXECUTABLE`). The UI checks use labelled fixtures and do not call OpenAI.
+
+点击 **Continue as Alex** 会载入一套虚构使用历史；通过 **Create account** 创建的资料从空白个人记录开始，仍可浏览公共活动与社区。各资料独立保存在当前浏览器，退出保留记录，切换资料会清空当前 AI 对话与授权。这里只提供本地演示身份；线上 AI 仍需部署服务并配置密钥。
+
 The health feature follows the latest WellDay shell and has separate Collect data, View data and AI conversation pages under `#/health`. Wearable values are fictional; chat uses the real OpenAI Responses API when configured. Explicit consent is required before sending a message. Conversations include bounded recent context; no automatic AI call happens on page load.
 
 For the full app, use Node.js 22+, create `.env.local` using `.env.example` as a reference (preserve existing secrets), set `OPENAI_API_KEY`, then run:

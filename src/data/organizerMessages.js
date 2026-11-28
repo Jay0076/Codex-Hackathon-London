@@ -1,4 +1,5 @@
 import { getDemoOrganizer } from './demoOrganizers.js';
+import { profileStorage } from './profileSession.js';
 
 export const ORGANIZER_MESSAGES_KEY = 'wellday.demo.organizer-messages.v1';
 
@@ -11,13 +12,13 @@ function readAll(storage) {
   return messages;
 }
 
-export function getOrganizerMessages(organizerId, storage = globalThis.localStorage) {
+export function getOrganizerMessages(organizerId, storage = profileStorage()) {
   if (!getDemoOrganizer(organizerId)) throw new Error('Organizer not found.');
   return readAll(storage).filter((message) => message.organizerId === organizerId);
 }
 
 /** This demo saves a note locally; it never sends email or contacts a real host. */
-export function saveOrganizerMessage(organizerId, value, storage = globalThis.localStorage) {
+export function saveOrganizerMessage(organizerId, value, storage = profileStorage()) {
   if (!getDemoOrganizer(organizerId)) throw new Error('Organizer not found.');
   const text = String(value ?? '').trim();
   if (!text || text.length > 1000) throw new Error('Write a message between 1 and 1,000 characters.');
