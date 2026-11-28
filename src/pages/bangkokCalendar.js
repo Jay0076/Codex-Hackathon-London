@@ -1,7 +1,7 @@
 import { explore } from '../../data/explore.mjs';
 import { createGuestButton, registerGuestActivities } from '../components/activityGuests.js';
 
-const markup = `<h2>Bangkok activity calendar</h2><p>Browse wellness events, classes and seminars in Bangkok.</p><div class="toolbar"><div class="tabs"><button id="calendarBtn">Calendar</button><button id="listBtn">Activity list</button></div><select id="category" aria-label="Filter by category"><option value="">All categories</option></select></div><p id="categoryInfo" aria-live="polite" hidden></p><div class="layout" id="calendar"><section class="panel"><div class="month"><h2 id="month"></h2><button id="prev" aria-label="Previous month">‹</button><button id="next" aria-label="Next month">›</button></div><div class="grid" id="grid"></div></section><aside class="panel"><h2 id="dateLabel"></h2><p id="count"></p><div id="agenda"></div></aside></div><h2 id="packageHeading" hidden style="margin-bottom:14px">Medical &amp; Healthcare packages</h2><section id="catalog" hidden></section>`;
+const markup = `<p>Browse wellness events, classes and seminars in Bangkok.</p><div class="toolbar"><div class="tabs"><button id="calendarBtn">Calendar</button><button id="listBtn">Activity list</button></div><select id="category" aria-label="Filter by category"><option value="">All categories</option></select></div><p id="categoryInfo" aria-live="polite" hidden></p><div class="layout" id="calendar"><section class="panel"><div class="month"><h2 id="month"></h2><button id="prev" aria-label="Previous month">‹</button><button id="next" aria-label="Next month">›</button></div><div class="grid" id="grid"></div></section><aside class="panel"><h2 id="dateLabel"></h2><p id="count"></p><div id="agenda"></div></aside></div><h2 id="packageHeading" hidden style="margin-bottom:14px">Medical &amp; Healthcare packages</h2><section id="catalog" hidden></section>`;
 let records;
 async function loadActivities() {
   const response = await fetch('/data/activities.json');
@@ -25,56 +25,43 @@ class BangkokCalendar extends HTMLElement {
 }
 function renderCalendar(host, all) {
   const $=id=>host.querySelector("#" + id);
-  let day=new Date(2026,11,9),list=false;
+  let day=new Date(),list=true;
   function element(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
   const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
   const medical = 'Medical & Healthcare';
   const packageCategories = new Set([medical, 'Fitness']);
-  const providerSites = { HDmall: 'https://hdmall.co.th/' };
-  const baht = new Intl.NumberFormat('en-GB', {style:'currency', currency:'THB', currencyDisplay:'narrowSymbol', maximumFractionDigits:0});
+    const baht = new Intl.NumberFormat('en-GB', {style:'currency', currency:'THB', currencyDisplay:'narrowSymbol', maximumFractionDigits:0});
   function activityPhoto(activity) {
     if (!activity.posterUrl) return document.createDocumentFragment();
     const image = document.createElement('img');
     image.className = 'activity-photo';
     image.src = activity.posterUrl;
     image.onerror = () => image.remove();
-    image.alt = activity.title + ' – event artwork';
+    image.alt = activity.posterAlt || activity.title;
     image.loading = 'lazy';
     return image;
   }
-  function packageCard(activity) {
+  function card(activity) {
     const row = element('article', '', 'card');
-    const website = activity.websiteUrl ?? providerSites[activity.source];
-    const price = activity.priceTHB == null ? (website ? '' : 'Unavailable')
-      : (activity.priceQualifier === 'from' ? 'From ' : '') + baht.format(activity.priceTHB);
-    const priceDisplay = element('strong', price, 'package-price');
-    if (activity.priceTHB == null && website) {
-      const link = element('a', 'more information');
-      link.href = website;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.setAttribute('aria-label', 'more information about ' + activity.title);
-      priceDisplay.append(link);
+    const content = element(activity.websiteUrl ? 'a' : 'div', '', 'activity-content');
+    if (activity.websiteUrl) {
+      content.href = activity.websiteUrl;
+      content.target = '_blank';
+      content.rel = 'noopener noreferrer';
+      content.setAttribute('aria-label', activity.title + ' (opens in a new tab)');
     }
-    row.append(activityPhoto(activity), element('h3', activity.title), element('p', [activity.description, activity.place, ...activity.interestTags, activity.schedule === 'recurring' ? 'Recurring class' : null, activity.city || 'Thailand', activity.source].filter(Boolean).join(' · ')), priceDisplay);
+    content.append(activityPhoto(activity), element('h3', activity.title));
+    const timing = activity.startDate
+      ? [activity.startDate, activity.startTime, activity.startTime && activity.timeZone].filter(Boolean).join(' ')
+      : activity.schedule === 'recurring' ? 'Recurring class' : activity.schedule;
+    const details = [timing, activity.place, activity.city, activity.description, ...activity.interestTags];
+    content.append(element('p', details.filter(Boolean).join(' · ')));
+    if (activity.priceTHB != null) {
+      const price = (activity.priceQualifier === 'from' ? 'From ' : '') + baht.format(activity.priceTHB);
+      content.append(element('strong', price, 'package-price'));
+    }
+    row.append(content);
     if (activity.format !== 'Appointment') row.append(createGuestButton(activity));
-    return row;
-  }
-  function card(a) {
-    if (a.format === 'Appointment' || packageCategories.has(a.category)) return packageCard(a);
-    const row = element('article', '', 'card');
-    row.append(activityPhoto(a), element('small', a.category), element('h3', a.title),
-      element('p', [a.startDate, a.startTime, a.startTime && a.timeZone, a.city || a.format, a.place].filter(Boolean).join(' · ') || a.source));
-    if (a.source === 'Luma') {
-      row.append(element('p', [...a.interestTags, a.description].filter(Boolean).join(' · ')));
-      const link = element('a', 'more information');
-      link.href = a.websiteUrl;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.setAttribute('aria-label', 'more information about ' + a.title);
-      row.append(link);
-    }
-    row.append(createGuestButton(a));
     return row;
   }
   function render(){
@@ -97,7 +84,7 @@ function renderCalendar(host, all) {
      $('catalog').hidden = false;
      $('calendarBtn').className = '';
      $('listBtn').className = 'active';
-     $('catalog').replaceChildren(...rows.map(packageCard));
+     $('catalog').replaceChildren(...rows.map(card));
      return;
    }
    $('calendar').hidden=list;$('catalog').hidden=!list;$('calendarBtn').className=list?'':'active';$('listBtn').className=list?'active':'';
@@ -109,7 +96,7 @@ function renderCalendar(host, all) {
    const selected=explore(all,{...opts,sort:'soon'});$('dateLabel').textContent=day.toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'long'});$('count').textContent=selected.length+' scheduled '+(selected.length===1?'activity':'activities');$('agenda').replaceChildren(...selected.map(card));
   }
   for(const c of ['Mental Health','Medical & Healthcare','Wellness Events','Spa & Therapies','Fitness','Health events & Seminars'])$('category').add(new Option(c,c));
-  $('category').onchange=render;$('calendarBtn').onclick=()=>{list=false;render()};$('listBtn').onclick=()=>{list=true;render()};
+  $('category').onchange=()=>{list=true;render()};$('calendarBtn').onclick=()=>{list=false;render()};$('listBtn').onclick=()=>{list=true;render()};
   for(const [id,n] of [['prev',-1],['next',1]])$(id).onclick=()=>{day=new Date(day.getFullYear(),day.getMonth()+n,1);render()};render();
 }
 customElements.define('bangkok-calendar', BangkokCalendar);

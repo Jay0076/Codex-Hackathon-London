@@ -13,4 +13,13 @@ bangkok-calendar {
 
 @media(max-width:600px){#catalog.packages .activity-photo{height:140px;margin-bottom:12px}}
 
+
+.card .activity-content{display:block;color:inherit;text-decoration:none}
+.card .activity-content:focus-visible{outline:3px solid #315943;outline-offset:4px}
+.card a.activity-content h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+#catalog.packages .card{display:block}
+#catalog.packages .activity-content{display:grid;grid-template-columns:minmax(100px,150px) 1fr;gap:6px 18px;align-content:start}
+#catalog.packages .activity-content .activity-photo{grid-column:1;grid-row:1 / span 3;height:100px}
+#catalog.packages .activity-content > :not(img){grid-column:2}
+@media(max-width:480px){#catalog.packages .activity-content{display:block}#catalog.packages .activity-content .activity-photo{height:145px;margin-bottom:10px}}
 }
