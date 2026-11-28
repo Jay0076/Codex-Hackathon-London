@@ -3,24 +3,39 @@ import { renderExplorePage } from './pages/explorePage.js';
 import { renderGuidePage } from './pages/guidePage.js';
 import { renderChallengePage } from './pages/challengePage.js';
 import { renderProfilePage } from './pages/profilePage.js';
+import { renderCommunityPage, renderPostPage, renderActivityCommunityPage, renderMemberPage, renderMessagesPage, bindCommunityActions } from './pages/communityPage.js';
 
 const pages = {
   explore: renderExplorePage,
   guide: renderGuidePage,
   challenge: renderChallengePage,
   profile: renderProfilePage,
+  community: renderCommunityPage,
+  post: renderPostPage,
+  activity: renderActivityCommunityPage,
+  member: renderMemberPage,
+  messages: renderMessagesPage,
 };
+
 
 /** Render the selected page inside the shared site shell. */
 export function renderApp(root) {
-  const route = window.location.hash.replace(/^#\/?/, '') || 'explore';
-  const activePage = pages[route] ?? renderExplorePage;
-  root.innerHTML = renderShell({ route, content: activePage() });
+  const [requestedRoute, encodedId] = window.location.hash.replace(/^#\/?/, '').split('/');
+  const route = Object.hasOwn(pages, requestedRoute) ? requestedRoute : 'explore';
+  let id;
+  try { id = encodedId ? decodeURIComponent(encodedId) : undefined; } catch { id = undefined; }
+  const activePage = pages[route];
+  root.innerHTML = renderShell({ route, content: activePage(id) });
   bindShellActions(root);
   bindPageActions(root, route);
+  bindCommunityActions(root, () => renderApp(root));
 }
 
 function bindShellActions(root) {
+  root.querySelector('[data-skip-main]')?.addEventListener('click', (event) => {
+    event.preventDefault();
+    root.querySelector('main')?.focus();
+  });
   root.querySelectorAll('[data-route]').forEach((link) => {
     link.addEventListener('click', () => {
       window.location.hash = `/${link.dataset.route}`;
@@ -46,11 +61,5 @@ function bindPageActions(root, route) {
       });
     });
   }
-  if (route === 'profile') {
-    root.querySelector('[data-demo-signin]')?.addEventListener('click', () => {
-      const note = root.querySelector('[data-signin-note]');
-      note.textContent = 'Demo mode: preferences and personalized recommendations will be available in the next build.';
-      note.classList.add('notice');
-    });
-  }
 }
+

@@ -63,3 +63,10 @@ python3 -m http.server 4173
 - 使用泰国本地队友核验过的信息替换虚构活动/指南内容；尽量保持共享活动字段稳定。
 - 地图、定位、认证、支付和健康数据集成目前都是视觉/演示占位，不会访问真实定位、账号、支付或健康数据。
 - 后续功能应继续区分报名状态与主办方确认的实际参与状态。
+
+## Community demo / 社区演示
+
+See [the community demo guide](docs/COMMUNITY.md) for the no-login walkthrough, local data boundaries, and tests. Community development is on `hmz-community`, based on `js-app-shell`.
+
+社区演示无需登录；操作流程、数据边界和验证方法见[社区演示说明](docs/COMMUNITY.md)。社区开发在 `hmz-community` 分支，基于 `js-app-shell`。
+

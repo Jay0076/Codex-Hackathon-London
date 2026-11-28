@@ -1,3 +1,6 @@
+import { getCommunityState } from '../data/communityStore.js';
+import { icon } from './communityUI.js';
+
 const categoryIcons = {
   Movement: '↗',
   Mindfulness: '✳',
@@ -25,6 +28,8 @@ export function renderActivityCard(activity, index = 0) {
         <h3>${activity.title}</h3>
         <p>${activity.description}</p>
         <div class="event-meta"><span class="meta-place">⌖ ${activity.placeName}</span><span class="event-price ${activity.pricingMode === 'free' ? 'free' : ''}">${price}</span></div>
+        <a class="activity-community-link" href="#/activity/${activity.id}">${icon('people')} ${(getCommunityState().registrations[activity.id] ?? []).length} registered · See who’s going ${icon('arrow')}</a>
       </div>
     </article>`;
 }
+
