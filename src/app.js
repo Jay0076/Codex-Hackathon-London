@@ -1,37 +1,30 @@
 import { renderShell } from './components/appShell.js';
 import { renderExplorePage } from './pages/explorePage.js';
-import { renderGuidePage, bindGuidePage } from './pages/guidePage.js';
 import { renderChallengePage } from './pages/challengePage.js';
 import { renderProfilePage } from './pages/profilePage.js';
 import { renderWelcomePage } from './pages/welcomePage.js';
 import { renderCommunityPage, renderPostPage, renderActivityCommunityPage, renderMemberPage, renderMessagesPage, bindCommunityActions } from './pages/communityPage.js';
 import { renderHealthPage, mountHealthPage } from './health/page.js';
-import { renderOrganizerPage } from './pages/organizerPage.js';
-import { bindOrganizerActions } from './components/organizerUI.js';
-import { renderWellnessHubPage, mountWellnessHub } from './pages/wellnessHubPage.js';
-import { loadActivityCatalogue } from './data/activityCatalogue.js';
-import { getVisibleActivities } from './data/activitySelector.js';
-import { calendarContext } from './components/activityCalendar.js';
-import { activityStartDate, shiftCalendarMonth } from './data/activitySchedule.js';
+import { toggleChallengeActivity, completeChallengeActivity, completeHealthCheckpoint, claimChallengeReward, getChallengeState } from './data/challengeStore.js';
 
 const PREFERENCES_KEY = 'wellness-demo-preferences';
 const DEMO_USER_KEY = 'wellday-demo-user';
 const DEMO_GUEST_KEY = 'wellday-demo-guest';
 const HEALTH_PROFILE_KEY = 'wellday-demo-health-profile';
 const exploreState = {
-  view: globalThis.location?.pathname.endsWith('/calendar.html') ? 'calendar' : 'list',
+  view: 'list',
   category: 'All',
   sort: 'forYou',
-  selectedDate: null,
-  calendarMonth: null,
-  filters: { date: 'any', price: 'any', intensity: 'any', setting: 'any', language: 'any', area: 'all', source: 'all' },
+  sampleLocation: false,
+  location: null,
+  locationMessage: '',
+  filters: { date: 'any', price: 'any', intensity: 'any', setting: 'any', language: 'any', radius: '10', area: 'all' },
 };
 
 const pages = {
   welcome: () => renderWelcomePage(),
-  explore: ({ preferences, user }) => renderExplorePage({ preferences, user, state: exploreState }),
-  guide: ({ id, preferences }) => renderGuidePage(id, { preferences }),
-  challenge: () => renderChallengePage(),
+  explore: ({ preferences, user, healthProfile }) => renderExplorePage({ preferences, user, healthProfile, state: exploreState }),
+  challenge: ({ preferences, user, healthProfile }) => renderChallengePage({ preferences, user, healthProfile }),
   profile: ({ preferences, user, healthProfile, id }) => renderProfilePage({ preferences, user, healthProfile, step: id }) + (user && id !== 'health' ? '<div class="community-profile-entry"><a href="#/member/you">Your community profile <span aria-hidden="true">→</span></a></div>' : ''),
   community: () => renderCommunityPage(),
   post: ({ id }) => renderPostPage(id),
@@ -39,8 +32,6 @@ const pages = {
   member: ({ id }) => renderMemberPage(id),
   messages: ({ id }) => renderMessagesPage(id),
   health: () => renderHealthPage(),
-  organizer: ({ id }) => renderOrganizerPage(id),
-  hub: () => renderWellnessHubPage(),
 };
 
 let disposePage;
@@ -52,24 +43,31 @@ export function renderApp(root) {
   const user = readDemoUser();
   const healthProfile = readHealthProfile();
   const guest = localStorage.getItem(DEMO_GUEST_KEY) === 'true';
-  const defaultRoute = user ? (healthProfile ? 'explore' : 'profile') : guest ? 'explore' : 'welcome';
+  const preferences = user ? readPreferences() : null;
+  const defaultRoute = user ? (healthProfile && preferences ? 'challenge' : 'profile') : guest ? 'explore' : 'welcome';
   const route = Object.hasOwn(pages, requestedRoute) ? requestedRoute : defaultRoute;
   let id;
   try { id = encodedId ? decodeURIComponent(encodedId) : undefined; } catch { id = undefined; }
-  const preferences = user ? readPreferences() : null;
   root.innerHTML = renderShell({ route, user, healthProfile, content: pages[route]({ preferences, user, healthProfile, id }) });
   bindPageActions(root, route);
   root.querySelector('[data-skip-main]')?.addEventListener('click', (event) => { event.preventDefault(); root.querySelector('main')?.focus(); });
-  const disposeContent = route === 'health' ? mountHealthPage(root) : route === 'hub' ? mountWellnessHub(root) : bindCommunityActions(root, () => renderApp(root));
-  const disposeOrganizer = bindOrganizerActions(root);
-  const disposeGuide = route === 'guide' ? bindGuidePage(root) : null;
-  disposePage = () => { disposeContent?.(); disposeOrganizer(); disposeGuide?.(); };
+  disposePage = route === 'health'
+    ? mountHealthPage(root)
+    : bindCommunityActions(root, () => renderApp(root));
 }
 
 function readDemoUser() {
   try {
     const user = JSON.parse(localStorage.getItem(DEMO_USER_KEY) || 'null');
     return user && typeof user.displayName === 'string' ? user : null;
+  } catch {
+    return null;
+  }
+}
+
+function readPreferences() {
+  try {
+    return JSON.parse(localStorage.getItem(PREFERENCES_KEY) || 'null');
   } catch {
     return null;
   }
@@ -82,18 +80,36 @@ function readHealthProfile() {
   } catch { return null; }
 }
 
-function readPreferences() {
-  try {
-    return JSON.parse(localStorage.getItem(PREFERENCES_KEY) || 'null');
-  } catch {
-    return null;
-  }
-}
-
 function bindPageActions(root, route) {
   if (route === 'welcome' || route === 'profile') bindGuestAction(root);
   if (route === 'explore') bindExploreActions(root);
+  if (['challenge', 'explore', 'activity'].includes(route)) bindChallengeActions(root);
   if (route === 'profile') { bindDemoAuthActions(root); bindHealthProfileActions(root); bindPreferenceActions(root); }
+}
+
+function bindChallengeActions(root) {
+  root.querySelectorAll('[data-add-challenge]').forEach(button => button.addEventListener('click', () => {
+    const state = getChallengeState();
+    if (!state.activityIds.includes(button.dataset.addChallenge) && state.activityIds.length >= 6) {
+      button.textContent = 'Your trail has 6 activities';
+      button.disabled = true;
+      return;
+    }
+    toggleChallengeActivity(button.dataset.addChallenge);
+    renderApp(root);
+  }));
+  root.querySelectorAll('[data-host-confirm]').forEach(button => button.addEventListener('click', () => {
+    completeChallengeActivity(button.dataset.hostConfirm);
+    renderApp(root);
+  }));
+  root.querySelector('[data-health-checkpoint]')?.addEventListener('click', () => {
+    completeHealthCheckpoint();
+    renderApp(root);
+  });
+  root.querySelector('[data-claim-reward]')?.addEventListener('click', () => {
+    claimChallengeReward();
+    renderApp(root);
+  });
 }
 
 function bindGuestAction(root) {
@@ -116,22 +132,28 @@ function bindDemoAuthActions(root) {
   root.querySelector('[data-demo-sign-in]')?.addEventListener('click', () => {
     localStorage.setItem(DEMO_USER_KEY, JSON.stringify({ displayName: 'Alex', mode: 'demo' }));
     localStorage.removeItem(DEMO_GUEST_KEY);
-    renderApp(root);
+    continueAfterAuth(root);
   });
   root.querySelector('[data-demo-sign-up]')?.addEventListener('submit', (event) => {
     event.preventDefault();
     const displayName = new FormData(event.currentTarget).get('displayName').trim().slice(0, 32) || 'WellDay member';
     localStorage.setItem(DEMO_USER_KEY, JSON.stringify({ displayName, mode: 'demo' }));
     localStorage.removeItem(DEMO_GUEST_KEY);
-    renderApp(root);
+    continueAfterAuth(root);
   });
   root.querySelector('[data-sign-out]')?.addEventListener('click', () => {
     localStorage.removeItem(DEMO_USER_KEY);
     localStorage.removeItem(DEMO_GUEST_KEY);
     localStorage.removeItem(PREFERENCES_KEY);
     localStorage.removeItem(HEALTH_PROFILE_KEY);
+    localStorage.removeItem('wellday-snack-challenge-v1');
     window.location.hash = '/welcome';
   });
+}
+
+function continueAfterAuth(root) {
+  if (readHealthProfile() && readPreferences()) window.location.hash = '/challenge';
+  else renderApp(root);
 }
 
 function bindHealthProfileActions(root) {
@@ -147,6 +169,10 @@ function bindHealthProfileActions(root) {
       savedLocally: true,
       updatedAt: new Date().toISOString(),
     }));
+    if (readPreferences() && window.location.hash.endsWith('/health')) {
+      window.location.hash = '/challenge';
+      return;
+    }
     renderApp(root);
   });
 }
@@ -156,73 +182,65 @@ function bindExploreActions(root) {
     button.addEventListener('click', () => {
       exploreState.view = button.dataset.view;
       renderApp(root);
-      root.querySelector(`[data-view="${exploreState.view}"]`)?.focus({ preventScroll: true });
     });
   });
-  root.querySelector('[data-category-select]')?.addEventListener('change', event => {
-    exploreState.category = event.target.value;
-    renderApp(root);
-    root.querySelector('[data-category-select]')?.focus({ preventScroll: true });
+  root.querySelectorAll('[data-category]').forEach((button) => {
+    button.addEventListener('click', () => {
+      exploreState.category = button.dataset.category;
+      renderApp(root);
+    });
   });
   root.querySelector('[data-sort]')?.addEventListener('change', (event) => {
     exploreState.sort = event.target.value;
     renderApp(root);
-    root.querySelector('[data-sort]')?.focus({ preventScroll: true });
+  });
+  root.querySelector('[data-radius]')?.addEventListener('change', (event) => {
+    exploreState.filters.radius = event.target.value;
+    renderApp(root);
   });
   root.querySelector('[data-area]')?.addEventListener('change', (event) => {
     exploreState.filters.area = event.target.value;
+    if (event.target.value === 'demo') { exploreState.sampleLocation = true; exploreState.location = null; }
+    else exploreState.sampleLocation = false;
     renderApp(root);
-    root.querySelector('[data-area]')?.focus({ preventScroll: true });
   });
-  root.querySelector('[data-source-filter]')?.addEventListener('change', event => {
-    exploreState.filters.source = event.target.value;
-    renderApp(root);
-    root.querySelector('[data-source-filter]')?.focus({ preventScroll: true });
+  root.querySelector('[data-use-location]')?.addEventListener('click', () => {
+    const button = root.querySelector('[data-use-location]');
+    if (!navigator.geolocation) {
+      exploreState.locationMessage = 'Location is unavailable in this browser. Choose Demo District instead.';
+      renderApp(root);
+      return;
+    }
+    button.disabled = true;
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      exploreState.location = { lat: coords.latitude, lng: coords.longitude };
+      exploreState.sampleLocation = false;
+      exploreState.filters.area = 'all';
+      exploreState.locationMessage = 'Using your location for distance sorting and radius filters.';
+      renderApp(root);
+    }, () => {
+      exploreState.locationMessage = 'Location was not shared. Choose Demo District or continue without distance filtering.';
+      renderApp(root);
+    }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 });
   });
   root.querySelector('[data-open-filters]')?.addEventListener('click', () => {
-    root.querySelector('[data-filter-dialog]').showModal();
+    root.querySelector('[data-filter-sheet]').hidden = false;
   });
   root.querySelectorAll('[data-close-filters]').forEach((button) => {
-    button.addEventListener('click', () => { root.querySelector('[data-filter-dialog]').close(); });
+    button.addEventListener('click', () => { root.querySelector('[data-filter-sheet]').hidden = true; });
   });
   root.querySelector('[data-apply-filters]')?.addEventListener('click', () => {
-    const sheet = root.querySelector('[data-filter-dialog]');
+    const sheet = root.querySelector('[data-filter-sheet]');
     ['date', 'price', 'intensity', 'setting', 'language'].forEach((key) => {
       exploreState.filters[key] = sheet.querySelector(`[name="${key}"]`).value;
     });
-    sheet.close();
+    sheet.hidden = true;
     renderApp(root);
-    root.querySelector('[data-open-filters]')?.focus({ preventScroll: true });
   });
   root.querySelector('[data-clear-filters]')?.addEventListener('click', () => {
-    const dialog = root.querySelector('[data-filter-dialog]');
-    if (dialog?.open) dialog.close();
     exploreState.category = 'All';
-    exploreState.filters = { date: 'any', price: 'any', intensity: 'any', setting: 'any', language: 'any', area: 'all', source: 'all' };
-    exploreState.selectedDate = null;
-    exploreState.calendarMonth = null;
+    exploreState.filters = { ...exploreState.filters, date: 'any', price: 'any', intensity: 'any', setting: 'any', language: 'any' };
     renderApp(root);
-    root.querySelector('[data-open-filters]')?.focus({ preventScroll: true });
-  });
-  root.querySelectorAll('[data-calendar-date]').forEach(button => button.addEventListener('click', () => {
-    exploreState.selectedDate = button.dataset.calendarDate;
-    renderApp(root);
-    root.querySelector(`[data-calendar-date="${exploreState.selectedDate}"]`)?.focus({ preventScroll: true });
-  }));
-  root.querySelectorAll('[data-calendar-shift]').forEach(button => button.addEventListener('click', () => {
-    const activities = getVisibleActivities(readPreferences(), exploreState);
-    const context = calendarContext(activities, exploreState);
-    const shift = Number(button.dataset.calendarShift);
-    const month = shiftCalendarMonth(context.month, shift);
-    exploreState.calendarMonth = month;
-    exploreState.selectedDate = activities.map(activityStartDate).filter(date => date?.startsWith(month)).sort()[0] || `${month}-01`;
-    renderApp(root);
-    root.querySelector(`[data-calendar-shift="${shift}"]`)?.focus({ preventScroll: true });
-  }));
-  root.querySelector('[data-retry-catalogue]')?.addEventListener('click', async event => {
-    event.currentTarget.disabled = true;
-    await loadActivityCatalogue({ force: true });
-    if (!window.location.hash || /^#\/?explore(?:\/|$)/.test(window.location.hash)) renderApp(root);
   });
 }
 
@@ -237,7 +255,7 @@ function bindPreferenceActions(root) {
       intensity: form.querySelector('[name="intensity"]')?.value || 'any',
     };
     localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
-    window.location.hash = '/explore';
+    window.location.hash = '/challenge';
   });
   root.querySelector('[data-clear-preferences]')?.addEventListener('click', () => {
     localStorage.removeItem(PREFERENCES_KEY);

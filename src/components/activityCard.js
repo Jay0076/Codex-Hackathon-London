@@ -1,27 +1,37 @@
 import { escapeHTML as esc } from './communityUI.js';
 import { activityGuestButton } from './activityGuests.js';
-import { activityDate, activityTime, activityPrice, activityPriceUnit, activityPhoto, activityHref, organizerHref } from './activityPresentation.js';
-import { activityStartDate } from '../data/activitySchedule.js';
+import { getChallengeState } from '../data/challengeStore.js';
+
+const categoryPhotos = {
+  Movement: '/assets/community/yoga.webp',
+  Mindfulness: '/assets/community/journal.webp',
+  Food: '/assets/community/salad.webp',
+  Wellness: '/assets/community/forest.webp',
+};
 
 export function renderActivityCard(activity, index = 0, match = null) {
-  return `<article class="event-card photo-activity-card ${activity.isDemo === false ? 'source-listing-card' : ''}" style="--card-delay:${Math.min(index, 5) * 50}ms">
-    <a class="event-detail-link activity-photo-link" href="${activityHref(activity.id)}" aria-label="View ${esc(activity.title)}">
-      <img class="activity-card-photo" src="${esc(activityPhoto(activity))}" alt="${esc(activity.coverAlt || activity.title)}" width="720" height="480" loading="lazy" decoding="async" />
-      <span class="activity-example-label">${activity.isDemo === false ? 'Source listing' : 'Example activity'}</span><span class="activity-category-label">${esc(activity.category)}</span>
-    </a>
-    <div class="event-info activity-card-info">
-      <h3><a href="${activityHref(activity.id)}">${esc(activity.title)}</a></h3>
-      <p class="activity-card-description">${esc(activity.description)}</p>
+  const inChallenge = getChallengeState().activityIds.includes(activity.id);
+  const price = activity.pricingMode === 'free'
+    ? 'Free'
+    : activity.pricingMode === 'pay-at-venue'
+      ? 'Pay at venue'
+      : `฿${activity.priceTHB}`;
+  const date = new Date(activity.startsAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return `
+    <article class="event-card" style="--card-delay:${index * 70}ms">
+      <a class="event-detail-link" href="#/activity/${encodeURIComponent(activity.id)}" aria-label="View ${esc(activity.title)}"><div class="event-art art-${index % 4}">
+        <img class="event-photo" src="${categoryPhotos[activity.category] || categoryPhotos.Wellness}" alt="" loading="lazy" />
+        <span class="event-photo-shade" aria-hidden="true"></span>
+        <span class="category-pill">${esc(activity.category)}</span>
+      </div></a>
+      <div class="event-info">
+      <div class="event-date">${date} <span>·</span> ${activity.format === 'online' ? 'Online' : `${activity.distanceKm} km away`}</div>
+        <h3><a href="#/activity/${encodeURIComponent(activity.id)}">${esc(activity.title)}</a></h3>
+        <p>${esc(activity.description)}</p>
       ${match?.reason ? `<div class="recommendation-reason"><span>✳</span> ${esc(match.reason)}</div>` : ''}
-      <dl class="activity-card-facts">
-        <div><dt>When</dt><dd>${activityStartDate(activity) ? `<time datetime="${esc(activity.startsAt || activityStartDate(activity))}">${activityDate(activity)}</time>` : activityDate(activity)}<small>${esc(activityTime(activity))}</small></dd></div>
-        <div><dt>Where</dt><dd>${esc(activity.placeName)}<small>${esc(activity.city)}${activity.format === 'online' ? ' · Online' : activity.isDemo === false ? '' : ' · demo venue'}</small></dd></div>
-        <div class="activity-card-price"><dt>Price</dt><dd>${esc(activityPrice(activity))}<small>${esc(activityPriceUnit(activity))}</small></dd></div>
-      </dl>
-      ${activity.organizerId ? `<a class="activity-card-host" href="${organizerHref(activity.organizerId)}">Hosted by <strong>${esc(activity.organizer)}</strong><span aria-hidden="true">↗</span></a>` : ''}
-      ${activity.isDemo === false ? `<p class="activity-card-source">Listed by ${esc(activity.organizer || activity.source || 'provider')}</p>` : ''}
-      ${activity.canRegister === false || activity.isPast ? '' : activityGuestButton(activity)}
-    </div>
-  </article>`;
+        <div class="event-meta"><span class="meta-place">⌖ ${esc(activity.placeName)}</span><span class="event-price ${activity.pricingMode === 'free' ? 'free' : ''}">${esc(price)}</span></div>
+        <div class="event-card-actions">${activityGuestButton(activity)}<button class="challenge-add-button ${inChallenge ? 'is-added' : ''}" type="button" data-add-challenge="${esc(activity.id)}" aria-pressed="${inChallenge}">${inChallenge ? 'In your trail · Remove' : 'Add to Snack Challenge'} <span>${inChallenge ? '✓' : '+'}</span></button></div>
+      </div>
+    </article>`;
 }
 

@@ -20,6 +20,7 @@
  * @property {'online'|'in-person'} format
  * @property {number} popularity
  * @property {string[]} interestTags
+ * @property {boolean} [ageFriendly] A demo suitability hint for welcoming, gentle community activities; not a medical recommendation.
  * @property {boolean} isDemo
  */
 

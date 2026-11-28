@@ -2,9 +2,8 @@ import { icon, escapeHTML as escapeHtml } from './communityUI.js';
 
 const navigation = [
   { id: 'explore', label: 'Explore', icon: icon('compass') },
-  { id: 'guide', label: 'Thailand Guide', icon: icon('map') },
+  { id: 'challenge', label: 'Snack Challenge', icon: icon('route') },
   { id: 'community', label: 'Community', icon: icon('people') },
-  { id: 'challenge', label: 'My Challenge', icon: icon('route') },
   { id: 'profile', label: 'You', icon: icon('user') },
 ];
 
@@ -35,11 +34,7 @@ export function renderShell({ route, content, user, healthProfile }) {
         </div>
       </header>
       <main id="main-content" tabindex="-1">${content}</main>
-      <footer class="site-footer">
-        <span>WELLNESS, AT YOUR OWN PACE</span>
-        <span class="footer-dot"></span>
-        <span>${route === 'guide' ? 'CITY STORIES · EVENTS & EXPERIENCES' : 'DEMO CONTENT · LOCAL DETAILS TO BE VERIFIED'}</span>
-      </footer>
+      <footer class="site-footer"><span>WELLNESS, YOUR WAY</span><span class="footer-dot"></span><span>DEMO CONTENT · LOCAL DETAILS TO BE VERIFIED</span></footer>
     </div>`;
 }
 

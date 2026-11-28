@@ -1,4 +1,10 @@
 export function renderMapPanel(activities) {
+  const pins = activities.filter(activity => activity.format === 'in-person').map((activity, index) => {
+    const x = 18 + ((index * 23) % 68);
+    const y = 27 + ((index * 19) % 53);
+    const price = activity.pricingMode === 'free' ? 'Free' : activity.priceTHB ? `฿${activity.priceTHB}` : 'Venue';
+    return `<a class="map-pin pin-${index % 3}" href="#/activity/${encodeURIComponent(activity.id)}" style="left:${x}%;top:${y}%;right:auto;bottom:auto" aria-label="Open ${activity.title}"><span>${price}</span><i></i></a>`;
+  }).join('');
   return `
     <section class="map-panel" aria-label="Demo activity map">
       <div class="map-grid"></div>
@@ -13,11 +19,8 @@ export function renderMapPanel(activities) {
       <div class="map-neighborhood neighborhood-a">RIVERSIDE<br /><small>LOCAL AREA</small></div>
       <div class="map-neighborhood neighborhood-b">GARDEN<br /><small>LOCAL AREA</small></div>
       <div class="map-neighborhood neighborhood-c">OLD TOWN<br /><small>LOCAL AREA</small></div>
-      ${activities.filter((activity) => activity.format === 'in-person').map((activity, index) => `
-        <button class="map-pin pin-${index}" type="button" aria-label="${activity.title}">
-          <span>${index === 0 ? 'Free' : `฿${activity.priceTHB || 0}`}</span><i></i>
-        </button>`).join('')}
-      <div class="map-placeholder-note"><span class="pulse-dot"></span>Map integration placeholder</div>
+      ${pins}
+      <div class="map-placeholder-note"><span class="pulse-dot"></span>Illustrative demo map · tap a pin for details</div>
       <button class="map-zoom" type="button" aria-label="Zoom in">+</button>
       <div class="map-scale">DEMO MAP · NOT TO SCALE</div>
     </section>`;

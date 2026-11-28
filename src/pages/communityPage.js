@@ -1,16 +1,14 @@
 import { getCommunityActivities } from '../data/communityActivities.js';
-import { pastDemoActivities } from '../data/demoActivities.js';
-import { renderActivityOverview } from '../components/activityDetails.js';
-import { activityStartDate } from '../data/activitySchedule.js';
 import { searchCommunityPosts } from '../data/communitySearch.js';
 import { validateAttachments, saveAttachments, readAttachment, discardUnpublishedAttachments } from '../data/communityMedia.js';
 import { CURRENT_MEMBER, getMember, getCommunityState, getStorageNotice, publishPost, toggleLike, addComment, toggleRegistration, sendMessage } from '../data/communityStore.js';
 import { escapeHTML as esc, icon, avatar, memberLink, formatDate, postVisual, renderMediaGallery, likeCount } from '../components/communityUI.js';
+import { getChallengeState } from '../data/challengeStore.js';
 
 const topics = ['All', 'Movement', 'Mindfulness', 'Food', 'Wellness'];
 let selectedTopic = 'All';
 let searchQuery = '';
-const activityById = (id) => getCommunityActivities().find((activity) => activity.id === id) ?? pastDemoActivities.find((activity) => activity.id === id);
+const activityById = (id) => getCommunityActivities().find((activity) => activity.id === id);
 const demoNote = () => `<p class="community-demo-note">Demo community · fictional people · your changes stay on this device</p>`;
 const backLink = (href = '#/community', text = 'Back to community') => `<a class="community-back" href="${href}">${icon('back')}${text}</a>`;
 const messageLink = (member) => member.id === CURRENT_MEMBER ? '' : `<a class="social-button secondary" href="#/messages/${member.id}">${icon('comment')} Message</a>`;
@@ -36,11 +34,9 @@ export function renderPostCard(post) {
 }
 
 function renderActivityPeople(activity) {
-  const date = activityStartDate(activity);
-  const displayDate = date ? new Date(date + 'T12:00:00Z') : null;
   const ids = getCommunityState().registrations[activity.id] ?? [];
   return `<a class="community-event" href="#/activity/${encodeURIComponent(activity.id)}">
-    <div class="event-mini-date"><strong>${displayDate ? displayDate.getUTCDate() : '—'}</strong><span>${displayDate ? displayDate.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }) : 'Flexible'}</span></div>
+    <div class="event-mini-date"><strong>${new Date(activity.startsAt).toLocaleDateString('en-GB', { day: 'numeric', timeZone: 'Asia/Bangkok' })}</strong><span>${new Date(activity.startsAt).toLocaleDateString('en-GB', { month: 'short', timeZone: 'Asia/Bangkok' })}</span></div>
     <div class="community-event-info"><h3>${esc(activity.title)}</h3><span class="event-guests"><span class="avatar-stack">${ids.slice(0, 3).map((id) => avatar(getMember(id), 'avatar-tiny')).join('')}</span>${ids.length} registered</span></div>${icon('arrow')}
   </a>`;
 }
@@ -100,9 +96,16 @@ export function renderActivityCommunityPage(id) {
   const ids = getCommunityState().registrations[id] ?? [];
   const joined = ids.includes(CURRENT_MEMBER);
   const posts = getCommunityState().posts.filter((post) => post.activityId === id);
-  return `<section class="page-wrap community-page activity-detail-page">${backLink('#/explore', 'Back to activities')}
-    ${renderActivityOverview(activity, joined)}
-    ${activity.isPast || activity.canRegister === false ? '' : `<section class="guest-section"><div class="guest-section-heading"><h2>Who’s going <span class="count">${ids.length}</span></h2><span>Registered guests · attendance is not confirmed</span></div><div class="guest-grid">${ids.map((memberId) => { const member = getMember(memberId); return member ? `<article class="guest-card">${memberLink(member, 'avatar-large')}<p>${esc(member.bio)}</p><div class="interest-tags">${member.interests.map((interest) => `<span>${esc(interest)}</span>`).join('')}</div>${messageLink(member)}</article>` : ''; }).join('') || empty('Be the first to join', 'Add yourself to the demo guest list above.')}</div></section>`}
+  const challengeState = getChallengeState();
+  const inChallenge = challengeState.activityIds.includes(id);
+  const price = activity.pricingMode === 'free' ? 'Free' : activity.pricingMode === 'pay-at-venue' ? 'Pay at venue' : `฿${activity.priceTHB}`;
+  const mapQuery = activity.coordinates ? `${activity.coordinates.lat},${activity.coordinates.lng}` : activity.placeName;
+  return `<section class="page-wrap community-page">${backLink('#/explore', 'Back to activities')}
+    <div class="activity-community-heading"><div><span class="social-eyebrow">${esc(activity.category)} · SAMPLE ACTIVITY</span><h1>${esc(activity.title)}</h1><p class="social-muted">${esc(activity.description)}</p><p class="activity-location">${icon('pin')}${esc(activity.placeName)} <span>·</span> ${new Date(activity.startsAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' })} ICT</p></div>
+    <div class="rsvp-card"><span class="social-eyebrow">${joined ? 'YOU ARE REGISTERED' : 'COME ALONG'}</span><button class="social-button ${joined ? 'secondary' : ''}" data-register="${esc(id)}" type="button">${icon(joined ? 'check' : 'plus')}${joined ? 'Cancel demo registration' : 'Register for this activity'}</button><button class="challenge-add-button ${inChallenge ? 'is-added' : ''}" type="button" data-add-challenge="${esc(id)}" aria-pressed="${inChallenge}">${inChallenge ? 'In your trail · Remove' : 'Add to Snack Challenge'} <span>${inChallenge ? '✓' : '+'}</span></button><p>${joined ? 'You are on the demo attendee list.' : 'Registration is simulated for this demo.'}<br />${esc(price)} · No payment is collected.</p></div></div>
+    <div class="activity-detail-facts"><article><small>HOST</small><strong>${esc(activity.organizer)}</strong></article><article><small>PACE</small><strong>${esc(activity.intensity)}</strong></article><article><small>LANGUAGE</small><strong>${esc(activity.languages.join(', '))}</strong></article><article><small>FORMAT</small><strong>${activity.format === 'online' ? 'Online' : esc(activity.setting)}</strong></article></div>
+    <div class="activity-map-actions"><a class="social-button secondary" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}" target="_blank" rel="noopener noreferrer">Open activity location ↗</a><a class="social-button secondary" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery)}" target="_blank" rel="noopener noreferrer">Get directions ↗</a><a class="social-button secondary" href="#/challenge">View Snack Challenge ↗</a></div>
+    <section class="guest-section"><div class="guest-section-heading"><h2>Who’s going <span class="count">${ids.length}</span></h2><span>Registered guests · attendance is not confirmed</span></div><div class="guest-grid">${ids.map((memberId) => { const member = getMember(memberId); return member ? `<article class="guest-card">${memberLink(member, 'avatar-large')}<p>${esc(member.bio)}</p><div class="interest-tags">${member.interests.map((interest) => `<span>${interest}</span>`).join('')}</div>${messageLink(member)}</article>` : ''; }).join('') || empty('Be the first to join', 'Add yourself to the demo guest list above.')}</div></section>
     ${posts.length ? `<section class="activity-stories"><div class="guest-section-heading"><h2>From the community</h2></div><div class="post-grid">${posts.map(renderPostCard).join('')}</div></section>` : ''}
     <p class="community-status" data-community-status role="status"></p></section>`;
 }
