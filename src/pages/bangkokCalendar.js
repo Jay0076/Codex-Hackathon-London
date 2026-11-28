@@ -60,7 +60,23 @@ function renderCalendar(host, all) {
     if (activity.format !== 'Appointment') row.append(createGuestButton(activity));
     return row;
   }
-  function card(a){if(a.format === 'Appointment' || packageCategories.has(a.category))return packageCard(a);const e=element('article','','card');e.append(activityPhoto(a),element('small',a.category),element('h3',a.title),element('p',[a.startDate,a.startTime,a.startTime&&a.timeZone,a.city||a.format,a.place].filter(Boolean).join(' · ')||a.source));e.append(createGuestButton(a));return e}
+  function card(a) {
+    if (a.format === 'Appointment' || packageCategories.has(a.category)) return packageCard(a);
+    const row = element('article', '', 'card');
+    row.append(activityPhoto(a), element('small', a.category), element('h3', a.title),
+      element('p', [a.startDate, a.startTime, a.startTime && a.timeZone, a.city || a.format, a.place].filter(Boolean).join(' · ') || a.source));
+    if (a.source === 'Luma') {
+      row.append(element('p', [...a.interestTags, a.description].filter(Boolean).join(' · ')));
+      const link = element('a', 'more information');
+      link.href = a.websiteUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.setAttribute('aria-label', 'more information about ' + a.title);
+      row.append(link);
+    }
+    row.append(createGuestButton(a));
+    return row;
+  }
   function render(){
    const category=$('category').value, rows=explore(all,{category,sort:'soon'}),opts={category,date:iso(day)};
    const descriptions = {
