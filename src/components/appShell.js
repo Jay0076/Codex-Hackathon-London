@@ -1,11 +1,11 @@
 import { icon, escapeHTML as escapeHtml } from './communityUI.js';
 
 const navigation = [
-  { id: 'explore', label: 'Explore', icon: '⌕' },
-  { id: 'guide', label: 'Thailand Guide', icon: '◌' },
+  { id: 'explore', label: 'Explore', icon: icon('compass') },
+  { id: 'guide', label: 'Thailand Guide', icon: icon('map') },
   { id: 'community', label: 'Community', icon: icon('people') },
-  { id: 'challenge', label: 'My Challenge', icon: '↗' },
-  { id: 'profile', label: 'You', icon: '○' },
+  { id: 'challenge', label: 'My Challenge', icon: icon('route') },
+  { id: 'profile', label: 'You', icon: icon('user') },
 ];
 
 export function renderShell({ route, content, user }) {
@@ -16,7 +16,7 @@ export function renderShell({ route, content, user }) {
       <header class="topbar">
         <a class="brand" href="#/explore" aria-label="WellDay home">
           <span class="brand-mark"><span></span><span></span><span></span></span>
-          <span>WellDay</span>
+          <span class="brand-wordmark">WellDay</span>
         </a>
         <nav class="main-nav" aria-label="Main navigation">
           ${navigation.map(({ id, label, icon }) => `

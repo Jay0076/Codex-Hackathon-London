@@ -1,0 +1,55 @@
+/* GreenGenie-inspired visual refresh: keep WellDay's existing screens and flow. */
+:root { --ink:#203d32; --green:#285641; --green-deep:#1f4635; --sage:#edf2e7; --paper:#fffefa; }
+body,.app-frame { background:#f7f6f0; }
+.topbar { background:rgba(251,250,246,.97); }
+.brand-wordmark { color:var(--ink); font-family:'Cormorant Garamond',Georgia,serif; font-size:28px; font-weight:600; letter-spacing:-.8px; line-height:1; }
+.brand-mark { width:30px; height:30px; }
+.main-nav .nav-icon { display:inline-flex; align-items:center; justify-content:center; }
+.main-nav .community-icon { width:19px; height:19px; }
+.nav-link { font-size:11px; }
+.nav-link.active { background:#edf2e8; }
+.mobile-kicker,.eyebrow,.small-eyebrow,.aside-kicker { font-size:11px; letter-spacing:.9px; }
+.hero-copy { max-width:38ch; font-size:16px; line-height:1.55; }
+.page-wrap { padding-bottom:104px; }
+.event-card,.photo-activity-card { border:1px solid #e1e8dc; border-radius:18px; background:#fffefa; box-shadow:0 8px 24px rgba(37,65,46,.055); }
+.photo-activity-card { overflow:hidden; }
+.activity-photo-link { aspect-ratio:16 / 9; background:#e7eddf; }
+.activity-card-photo { transition:transform .35s ease; }
+.activity-photo-link:hover .activity-card-photo { transform:scale(1.035); }
+.activity-example-label,.activity-category-label { border:1px solid rgba(255,255,255,.72); border-radius:999px; background:rgba(255,254,250,.93); box-shadow:0 3px 12px rgba(30,55,38,.12); color:#365b42; font-size:12px; backdrop-filter:blur(10px); }
+.activity-example-label { top:14px; left:14px; }
+.activity-category-label { right:14px; bottom:14px; left:auto; }
+.photo-activity-card .activity-card-info { padding:20px; }
+.photo-activity-card .activity-card-info h3 { font-size:22px; line-height:1.25; }
+.photo-activity-card .activity-card-description { font-size:15px; line-height:1.55; }
+.activity-card-facts { margin-top:18px; border:0; }
+.activity-card-facts > div { margin-top:8px; padding:12px 14px; border:0; border-radius:12px; background:#f2f5ed; }
+.activity-card-facts dt { color:#718174; font-size:12px; }
+.activity-card-facts dd { color:#294638; font-size:15px; }
+.activity-card-facts small { color:#78867b; font-size:13px; }
+.activity-card-facts .activity-card-price dd { font-size:18px; }
+.activity-card-host { font-size:13px; }
+.photo-activity-card .activity-guest-entry { min-height:48px; border:1px solid #dce7d5; border-radius:12px; background:#edf3e7; font-size:14px; }
+.guide-illustration { background:linear-gradient(130deg,rgba(34,67,48,.42),rgba(38,69,49,.08) 60%,rgba(186,151,103,.2)),url('/assets/community/forest.webp') center 48% / cover; }
+.guide-curve { border-color:rgba(255,255,245,.65); }
+.guide-label { color:rgba(255,255,248,.92); }
+.category-chip,.filter-more { min-height:38px; border-radius:24px; font-size:12px; }
+.view-button,.sort-control,.sort-control select { font-size:12px; }
+@media (min-width:760px) { .hero-copy { font-size:17px; } .photo-activity-card .activity-card-info { padding:22px; } .page-wrap { padding-bottom:70px; } }
+@media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
+.community-page h1,.community-page h2 { font-family:var(--font-sans); }
+.community-heading > div { flex:1; min-width:0; }
+.community-heading .hero-copy { max-width:none; font-size:16px; line-height:1.5; }
+.community-heading .mobile-kicker,.community-heading .eyebrow { font-size:11px; }
+.feed-section-heading h2 { font-size:17px; }
+.find-events-link,.feed-results-heading,.community-tab,.post-topic,.post-card-bottom .member-link,.post-card-bottom .social-action { font-size:12px; }
+.community-post h2 { font-size:16px; }
+.post-card-bottom .member-avatar { width:26px; height:26px; font-size:10px; }
+.post-media-badge { font-size:11px; }
+.member-avatar { font-family:var(--font-sans); }
+.avatar-small { width:28px; height:28px; font-size:10px; }
+.avatar-tiny { width:26px; height:26px; font-size:9px; }
+@media (max-width:350px) {
+  .community-heading .hero-copy { font-size:15px; }
+  .community-tab,.post-card-bottom .member-link { font-size:11px; }
+}
