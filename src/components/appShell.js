@@ -13,9 +13,9 @@ export function renderShell({ route, content, user, healthProfile }) {
     <div class="app-frame ${route === 'welcome' || (route === 'profile' && (!user || !healthProfile)) ? 'onboarding-shell' : ''}">
       <a class="skip-link" href="#main-content" data-skip-main>Skip to content</a>
       <header class="topbar">
-        <a class="brand" href="#/explore" aria-label="WellDay home">
-          <span class="brand-mark"><span></span><span></span><span></span></span>
-          <span class="brand-wordmark">WellDay</span>
+        <a class="brand" href="#/explore" aria-label="PICCA DUO home">
+          <img class="brand-icon" src="/assets/branding/picca-duo-mark.png" alt="" />
+          <img class="brand-wordmark-image" src="/assets/branding/picca-duo-wordmark.svg" alt="PICCA DUO" />
         </a>
         <nav class="main-nav" aria-label="Main navigation">
           ${navigation.map(({ id, label, icon }) => `

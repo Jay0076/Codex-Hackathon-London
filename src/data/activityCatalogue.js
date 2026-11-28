@@ -25,7 +25,7 @@ export function normalizeCatalogueActivity(record) {
     sourceUrl: sourceWebsite(record.websiteUrl || record.posterSource || (record.source === 'HDmall' ? 'https://hdmall.co.th/' : null)),
     coverImage: record.posterUrl, coverAlt: record.posterAlt || `${record.title} · listing image`,
     priceDetails: record.priceTHB == null && record.pricingMode !== 'free' ? 'Price not listed. Check the provider page for current fees.' : 'Listed price; package conditions may apply. Confirm the fee and inclusions with the provider.',
-    hostNote: `Source listing: ${record.source || 'provider'}. Confirm dates, fees and availability on the provider page. Guest lists in WellDay remain a local demo, not a booking.`,
+    hostNote: `Source listing: ${record.source || 'provider'}. Confirm dates, fees and availability on the provider page. Guest lists in PICCA DUO remain a local demo, not a booking.`,
   };
 }
 
@@ -38,7 +38,7 @@ export function combineExploreActivities(records = []) {
     if (Number.isNaN(date.getTime())) return null;
     return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Bangkok' }).format(date);
   };
-  const examples = demoActivities.map(activity => ({ ...activity, sourceKind: 'example', source: 'WellDay demo', timeZone: 'Asia/Bangkok', startDate: activityStartDate(activity), endDate: activityEndDate(activity), startTime: time(activity.startsAt), endTime: time(activity.endsAt), canRegister: true }));
+  const examples = demoActivities.map(activity => ({ ...activity, sourceKind: 'example', source: 'PICCA DUO demo', timeZone: 'Asia/Bangkok', startDate: activityStartDate(activity), endDate: activityEndDate(activity), startTime: time(activity.startsAt), endTime: time(activity.endsAt), canRegister: true }));
   const combined = [...catalogue, ...examples];
   if (new Set(combined.map(activity => activity.id)).size !== combined.length) throw new Error('Activity IDs must stay unique');
   return combined;

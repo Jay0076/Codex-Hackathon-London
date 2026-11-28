@@ -136,7 +136,7 @@ function bindDemoAuthActions(root) {
   });
   root.querySelector('[data-demo-sign-up]')?.addEventListener('submit', (event) => {
     event.preventDefault();
-    const displayName = new FormData(event.currentTarget).get('displayName').trim().slice(0, 32) || 'WellDay member';
+    const displayName = new FormData(event.currentTarget).get('displayName').trim().slice(0, 32) || 'PICCA DUO member';
     localStorage.setItem(DEMO_USER_KEY, JSON.stringify({ displayName, mode: 'demo' }));
     localStorage.removeItem(DEMO_GUEST_KEY);
     continueAfterAuth(root);
