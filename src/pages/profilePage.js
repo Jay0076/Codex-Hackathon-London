@@ -64,7 +64,7 @@ function renderSignInPage() {
         <div class="auth-demo-note"><span>✳</span><p>Demo sign-in only. No email or password is requested, and nothing is sent to a server.</p></div>
         <div class="guest-divider"><span>OR</span></div>
         <button type="button" class="guest-button" data-continue-guest>Continue as a guest <span>→</span></button>
-        <p class="signin-note">Guests can browse all activities, use the map, and read the Thailand Guide.</p>
+        <p class="signin-note">Guests can browse every activity, explore the map, and join the community.</p>
       </div>
     </section>`;
 }
