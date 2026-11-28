@@ -5,7 +5,7 @@ const navigation = [
   { id: 'profile', label: 'You', icon: '○' },
 ];
 
-export function renderShell({ route, content }) {
+export function renderShell({ route, content, user }) {
   return `
     <div class="app-frame">
       <header class="topbar">
@@ -20,7 +20,7 @@ export function renderShell({ route, content }) {
             </a>`).join('')}
         </nav>
         <a class="profile-link ${route === 'profile' ? 'active' : ''}" href="#/profile" data-route="profile">
-          <span class="avatar">✳</span><span>Personalise</span><span class="chevron">↗</span>
+          <span class="avatar">${user ? escapeHtml(user.displayName.slice(0, 1).toUpperCase()) : '✳'}</span><span>${user ? escapeHtml(user.displayName) : 'Sign in'}</span><span class="chevron">↗</span>
         </a>
       </header>
       <main>${content}</main>
@@ -30,4 +30,8 @@ export function renderShell({ route, content }) {
         <span>DEMO CONTENT · LOCAL DETAILS TO BE VERIFIED</span>
       </footer>
     </div>`;
+}
+
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 }
