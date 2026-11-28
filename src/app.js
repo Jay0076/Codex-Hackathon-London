@@ -1,6 +1,6 @@
 import { renderShell } from './components/appShell.js';
 import { renderExplorePage } from './pages/explorePage.js';
-import { renderGuidePage } from './pages/guidePage.js';
+import { renderGuidePage, bindGuidePage } from './pages/guidePage.js';
 import { renderChallengePage } from './pages/challengePage.js';
 import { renderProfilePage } from './pages/profilePage.js';
 import { renderWelcomePage } from './pages/welcomePage.js';
@@ -30,7 +30,7 @@ const exploreState = {
 const pages = {
   welcome: () => renderWelcomePage(),
   explore: ({ preferences, user }) => renderExplorePage({ preferences, user, state: exploreState }),
-  guide: () => renderGuidePage(),
+  guide: ({ id, preferences }) => renderGuidePage(id, { preferences }),
   challenge: () => renderChallengePage(),
   profile: ({ preferences, user, healthProfile, id }) => renderProfilePage({ preferences, user, healthProfile, step: id }) + (user && id !== 'health' ? '<div class="community-profile-entry"><a href="#/member/you">Your community profile <span aria-hidden="true">→</span></a></div>' : ''),
   community: () => renderCommunityPage(),
@@ -62,7 +62,8 @@ export function renderApp(root) {
   root.querySelector('[data-skip-main]')?.addEventListener('click', (event) => { event.preventDefault(); root.querySelector('main')?.focus(); });
   const disposeContent = route === 'health' ? mountHealthPage(root) : route === 'hub' ? mountWellnessHub(root) : bindCommunityActions(root, () => renderApp(root));
   const disposeOrganizer = bindOrganizerActions(root);
-  disposePage = () => { disposeContent?.(); disposeOrganizer(); };
+  const disposeGuide = route === 'guide' ? bindGuidePage(root) : null;
+  disposePage = () => { disposeContent?.(); disposeOrganizer(); disposeGuide?.(); };
 }
 
 function readDemoUser() {

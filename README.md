@@ -4,7 +4,7 @@
 
 ## English
 
-An English-language, front-end-only foundation for a Thailand health and wellness activity discovery demo. The current activity and guide content is fictional placeholder content; Thai-speaking teammates should replace and verify local details.
+An English-language, front-end-only foundation for a Thailand health and wellness activity discovery demo. The activity catalogue includes fictional placeholder content. Thailand Guide provides in-app city introductions and provider-listed regular experiences with locally bundled photographs; Thai-speaking teammates should review changeable local details.
 
 ### Run locally
 
@@ -89,3 +89,11 @@ Open `http://127.0.0.1:4173/#/health`. If another demo uses this port, choose an
 Run `node --test tests/*.test.js tests/*.test.mjs` to include health, community and activity guest-list regression tests. Tests mock OpenAI and do not prove a live call. Optional browser QA uses `tests/browser-smoke.mjs` with an existing Playwright installation. See [the bilingual health handoff](docs/HEALTH_AI.md) for routes, request/response fields, consent, limits and the recommendation event contract. Actual event collection, verified provider suitability and activity ranking remain teammate-owned.
 
 健康模块已适配最新 WellDay，并拆成收集、查看、AI 对话三个页面。收集和查看不会调用 AI；用户同意并发消息后才会真实调用 OpenAI。设备数据为虚构数据，不读取真实健康资料。按 `.env.example` 配置 `.env.local` 后用上述 Node 命令运行；无需安装 npm 包。兑换码不是 API Key，真实联调需要有效密钥和额度。自动测试使用模拟响应，不代表真实 API 已调用。队友通过 `health-profile:updated` 事件接收用户明确应用的活动需求，详细中英说明见上述文档。
+
+## Thailand Guide
+
+- Thailand Guide (`#/guide`) is a compact hub with six entries in order: cities, transport, food, travel, experiences and healthcare. Four city pages have Discover, Plan your time and Events sections, covering local character, food, areas to stay and a suggested day. Eight provider-listed regular experiences have in-app details, city/interest filters and a device-local saved shortlist. Existing profile interests and pace influence recommendation order within each city. Region/search filters survive navigation back to the city list. Edit `src/data/thailandGuide.js` for topics and sources, `src/data/guideJourneys.js` for city stories and experiences, and `src/guide.css` for scoped styles. Photo covers, illustrated city stories, local dishes and activity images are bundled in `assets/guide/`; `src/data/guidePhotos.js` holds photo mappings, descriptions and licenses. Credits are inside the collapsed sources footer, and activity images are explicitly illustrative rather than claimed provider photos. Provider information was checked on 28 November 2026; availability is not live, and saving does not book a place. Local teammates should review changeable details before release.
+
+### 中文
+
+- Thailand Guide（`#/guide`）首页提供城市、交通、食物、旅行、特色项目、医疗六个入口（按此顺序排列）。四座城市均有 Discover、Plan your time、Events 三个分区，介绍当地特色、食物、住宿区域和建议行程。8 个供应商公布的常设体验均有 app 内详情，可按城市和兴趣筛选、保存在本机；已有个人兴趣及活动强度偏好会影响同城推荐排序。返回城市列表时保留地区与搜索条件。分类与来源在 `src/data/thailandGuide.js`，城市内容和体验在 `src/data/guideJourneys.js`，独立样式在 `src/guide.css`。入口封面、城市图文、菜品与活动图片均保存在 `assets/guide/`，`src/data/guidePhotos.js` 记录图片对应关系、描述与授权；署名与来源折叠在页面底部。活动配图明确标为示意，不冒充商家现场照。供应商信息核查日期为 2026 年 11 月 28 日；没有实时库存，收藏不等于预订。发布前应由本地队友复核会变化的信息。
