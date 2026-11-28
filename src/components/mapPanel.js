@@ -22,4 +22,3 @@ export function renderMapPanel(activities) {
       <div class="map-scale">DEMO MAP · NOT TO SCALE</div>
     </section>`;
 }
-

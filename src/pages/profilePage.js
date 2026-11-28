@@ -33,4 +33,3 @@ export function renderProfilePage({ preferences }) {
       <div class="consent-strip"><span class="consent-icon">✳</span><div><strong>These are interests, not health records.</strong><p>This demo does not ask for medical information or connect to health apps. Any future health-data connection would be optional and permission-based.</p></div><span class="coming-soon">NO ACCOUNT REQUIRED</span></div>
     </section>`;
 }
-

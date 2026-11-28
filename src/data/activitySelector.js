@@ -38,4 +38,3 @@ export function getVisibleActivities(preferences, state) {
     };
   });
 }
-

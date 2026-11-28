@@ -29,4 +29,3 @@ export function renderActivityCard(activity, index = 0, match = null) {
       </div>
     </article>`;
 }
-

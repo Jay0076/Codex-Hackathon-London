@@ -24,4 +24,3 @@
  */
 
 export const activityCategories = ['All', 'Movement', 'Mindfulness', 'Food', 'Wellness'];
-

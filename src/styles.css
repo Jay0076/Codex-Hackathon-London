@@ -178,4 +178,3 @@ h2 { margin: 5px 0 0; font-family: Manrope, 'DM Sans', sans-serif; font-size: 21
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
-

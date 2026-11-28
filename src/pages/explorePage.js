@@ -87,4 +87,3 @@ export function renderExplorePage({ preferences, state }) {
 function selectField(name, label, options, selectedValue = 'any') {
   return `<label class="filter-field"><span>${label}</span><select name="${name}">${options.map(([value, text]) => `<option value="${value}" ${selectedValue === value ? 'selected' : ''}>${text}</option>`).join('')}</select></label>`;
 }
-
