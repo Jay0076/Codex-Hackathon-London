@@ -4,6 +4,7 @@ import { validateAttachments, saveAttachments, readAttachment, discardUnpublishe
 import { CURRENT_MEMBER, getMember, getCommunityState, getStorageNotice, publishPost, toggleLike, addComment, toggleRegistration, sendMessage } from '../data/communityStore.js';
 import { escapeHTML as esc, icon, avatar, memberLink, formatDate, postVisual, renderMediaGallery, likeCount } from '../components/communityUI.js';
 import { getChallengeState } from '../data/challengeStore.js';
+import { profileScope } from '../data/profileSession.js';
 
 const topics = ['All', 'Movement', 'Mindfulness', 'Food', 'Wellness'];
 let selectedTopic = 'All';
@@ -297,9 +298,11 @@ export function bindCommunityActions(root, refresh) {
       submit.disabled = true;
       submit.textContent = 'Publishing…';
       let attachments = [];
+      const publishingScope = profileScope();
       try {
         if (!form.elements.title.value.trim() || !form.elements.body.value.trim()) throw new Error('Add a title and some text before publishing.');
         attachments = await saveAttachments(pending.map((item) => item.file));
+        if (publishingScope !== profileScope()) throw new Error('The profile changed. Open your profile before publishing again.');
         const id = publishPost({ title: form.elements.title.value, body: form.elements.body.value, category: form.elements.category.value, activityId: form.elements.activityId.value, media: attachments });
         if (!disposed) { dialog.close(); window.location.hash = `/post/${id}`; }
       } catch (error) {

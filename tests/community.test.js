@@ -5,20 +5,22 @@ import { demoCommunityPosts } from '../src/data/demoCommunityPosts.js';
 import { searchCommunityPosts } from '../src/data/communitySearch.js';
 import { validateAttachments } from '../src/data/communityMedia.js';
 import { getCommunityActivities, setCommunityActivities } from '../src/data/communityActivities.js';
+import { profileStorage } from '../src/data/profileSession.js';
 
 let run = 0;
 async function freshStore(raw) {
-  const memory = new Map(raw ? [['picca.community.v1', raw]] : []);
+  const memory = new Map();
   const storage = { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, value) };
+  if (raw) profileStorage(storage).setItem('picca.community.v1', raw);
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
   const store = await import(`../src/data/communityStore.js?test=${++run}`);
   return { store, storage, memory };
 }
 
 test('posts and their linked activities survive a reload', async () => {
-  const { store, memory } = await freshStore();
+  const { store, storage } = await freshStore();
   const id = store.publishPost({ title: 'My first post', body: 'See you on Sunday!', category: 'Movement', activityId: 'sample-movement-01' });
-  const { store: reloaded } = await freshStore(memory.get(store.COMMUNITY_STORAGE_KEY));
+  const { store: reloaded } = await freshStore(profileStorage(storage).getItem(store.COMMUNITY_STORAGE_KEY));
   const post = reloaded.getCommunityState().posts.find((item) => item.id === id);
   assert.equal(post.authorId, 'you');
   assert.equal(post.activityId, 'sample-movement-01');
@@ -54,7 +56,7 @@ test('messages stay in the intended conversation with no fabricated reply', asyn
   const threads = store.getCommunityState().threads;
   assert.equal(threads.alex.length, 1);
   assert.equal(threads.alex[0].senderId, 'you');
-  assert.equal(threads.mali.length, 1);
+  assert.equal(threads.mali, undefined, 'A new profile has no private message history');
   assert.throws(() => store.sendMessage('you', 'Hello'));
   assert.throws(() => store.sendMessage('unknown', 'Hello'));
   assert.throws(() => store.sendMessage('mali', '   '));

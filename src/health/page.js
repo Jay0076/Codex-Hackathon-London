@@ -1,11 +1,18 @@
 import { createDemoProfile, personas, sourceLabels } from './data.js';
 import { summarizeProfile, validateRequest, metricDefinitions, metricLabel } from './model.js';
 import { getCommunityActivities } from '../data/communityActivities.js';
-import { recommendHealthEvents } from './recommendations.js';
+import { readJourney, saveCheckIn, saveParticipation, latestHealthProfile, journeyContext } from './journey.js';
+import { renderCheckInForm, renderJourneyView, localDateTime } from './journeyView.js';
 import { getChallengeHealthCheckpoints } from './collectionStore.js';
+import { currentQuestDay } from '../data/questStore.js';
+import { getCommunityState, CURRENT_MEMBER } from '../data/communityStore.js';
 
-const freshState = () => ({ source: 'whoop_demo', personaId: 'nok', draft: createDemoProfile(), profile: null, metric: 'sleep', consent: false, messages: [], result: null, report: null, reportError: '', task: null, context: null, composer: '', busy: false, formError: '', chatError: '', retry: null, status: null });
+const freshState = () => ({ source: 'whoop_demo', personaId: 'nok', draft: createDemoProfile(), profile: null, metric: 'sleep', consent: false, messages: [], result: null, report: null, reportError: '', task: null, context: null, composer: '', busy: false, formError: '', chatError: '', retry: null, status: null, checkDraft: null, checkError: '', notice: '', activityError: '', journeyRevision: '', journeyPreferences: { city: 'Anywhere in Thailand', budgetTHB: 0 } });
 let state = freshState();
+export function resetHealthSession() {
+  state = freshState();
+  publishContext(null);
+}
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const opt = (value, label, current) => `<option value="${esc(value)}" ${value === current ? 'selected' : ''}>${esc(label)}</option>`;
 const paths = {
@@ -20,17 +27,12 @@ const paths = {
   send: '<path d="m3 3 18 9-18 9 4-9zM7 12h14"/>',
 };
 const icon = name => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.heart}</svg>`;
-const sections = [{ id: 'collect', label: 'Collect data' }, { id: 'data', label: 'View data' }, { id: 'chat', label: 'AI assistant' }];
+const sections = [{ id: 'collect', label: 'Collect data' }, { id: 'data', label: 'View data' }, { id: 'chat', label: 'AI assistance' }];
 const href = section => `#/health/${section}`;
-const aiEntries = [
-  { id: 'insights', title: 'Health insights', short: 'Insights', glyph: 'data', copy: 'Understand your health data.' },
-  { id: 'events', title: 'Event recommendations', short: 'Events', glyph: 'heart', copy: 'Find activities that fit your day.' },
-  { id: 'conversation', title: 'AI conversation', short: 'Chat', glyph: 'chat', copy: 'Talk with your health assistant.' },
-];
-const aiHref = section => `${href('chat')}/${section}`;
-const currentAISection = () => aiEntries.find(entry => entry.id === window.location.hash.split('/')[3]);
 
-const sourceName = () => sourceLabels[state.profile?.source ?? state.source];
+const sourceName = () => state.profile ? sourceLabels[state.profile.source] : 'Health-check timeline';
+const hasContext = () => Boolean(state.profile || readJourney().checkIns.length);
+const contextCaption = () => state.profile ? `${state.profile.daily.length} wearable days` : `${readJourney().checkIns.length} saved health checks`;
 const sleepText = value => `${Math.floor(Math.round(value) / 60)}h ${Math.round(value) % 60}m`;
 const metricValue = m => {
   if (m.value === null) return 'Not supplied';
@@ -54,13 +56,13 @@ const linkButton = (section, label, secondary = false) => `<a class="wh-button $
 const empty = (title, copy) => `<div class="wh-empty"><span class="wh-empty-icon">${icon('data')}</span><h2>${title}</h2><p>${copy}</p>${linkButton('collect', 'Add demo data')}</div>`;
 
 function homeView() {
-  return `${pageTitle('Your wellness space.', 'A simple place to add data, see patterns and talk things through.')}
+  return `${pageTitle('Your weight-management space.', 'Build a picture of your progress, one health check and one activity at a time.')}
     <div class="wh-entrances">${[
-      ['collect', 'Collect data', 'Choose WHOOP, Apple Health or a manual check-in.', 'Add your data'],
-      ['data', 'View data', 'See your records and trends, without the noise.', 'Open your snapshot'],
-      ['chat', 'AI assistant', 'Understand your health data, discover matching events and talk things through.', 'Meet your assistant'],
+      ['collect', 'Collect data', 'Update your age, gender, height and weight. Every upload becomes a new health check.', 'Start a health check'],
+      ['data', 'View data', 'Follow your timeline, recorded changes and self-reported activities, with an AI progress review.', 'Review your progress'],
+      ['chat', 'AI assistance', 'Talk with AI about your progress, questions and everyday wellbeing.', 'Start a conversation'],
     ].map(([id, title, copy, action]) => `<a class="wh-entrance" href="${href(id)}"><span class="wh-entrance-icon">${icon(id)}</span><h2>${title}</h2><p>${copy}</p><span class="wh-entrance-action">${action}${icon('arrow')}</span></a>`).join('')}</div>
-    <div class="wh-session-strip"><span class="wh-status-dot"></span><div><strong>${state.profile ? 'Your demo snapshot is ready' : 'Start with a little context'}</strong><p>${state.profile ? `${esc(sourceName())} · ${state.profile.daily.length} recorded ${state.profile.daily.length === 1 ? 'day' : 'days'}. Your data stays in this session.` : 'All health values are fictional. No device connection is needed.'}</p></div>${state.profile ? `<a href="${href('data')}">View data ${icon('arrow')}</a>` : ''}</div>`;
+    <div class="wh-session-strip"><span class="wh-status-dot"></span><div><strong>${hasContext() ? 'Your recorded context is ready' : 'Start with a little context'}</strong><p>${hasContext() ? `${contextCaption()}. Health checks stay on this device; optional wearable snapshots stay in this session.` : 'All health values are fictional. No device connection is needed.'}</p></div>${hasContext() ? `<a href="${href('data')}">View data ${icon('arrow')}</a>` : ''}</div>`;
 }
 
 const metricGroups = [['sleep', 'Sleep & recovery'], ['vitals', 'Heart, breathing & temperature'], ['movement', 'Daily movement']];
@@ -89,6 +91,10 @@ function sourceMetricPreview() {
   return `<details class="wh-metric-preview"><summary>${included.length} demo indicators <span>HRV, blood oxygen, breathing and more</span></summary><div class="wh-metric-chips">${included.map(m => `<span>${esc(metricLabel(m, state.source))}</span>`).join('')}</div><p class="wh-caption">Synthetic sample fields; actual availability depends on the device. No wearable is connected.</p></details>`;
 }
 function collectView() {
+  const checkpoint = /^quest-(0|6|13)$/.exec(window.location.hash.split('/')[3] || '');
+  return `${pageTitle('A fresh check-in.', 'Update four details to keep your weight-management journey in view.')}${renderCheckInForm({ draft: state.checkDraft, error: state.checkError || readJourney().error, questDay: checkpoint ? Number(checkpoint[1]) : null, disabled: Boolean(readJourney().error) })}<details class="wh-wearable-details"><summary>Optional wearable data & daily context</summary><p class="wh-caption">Wearable snapshots are separate from your four-field health checks and stay in this session.</p>${wearableCollectView()}</details>`;
+}
+function wearableCollectView() {
   const manual = state.source === 'manual';
   return `${pageTitle('Add a little context.', 'Choose a source. You can review everything before talking to AI.')}
     <div class="wh-collect-layout"><div class="wh-panel wh-collect-panel"><h2>Where is your data coming from?</h2><div class="wh-sources" role="group" aria-label="Choose a demo data source">${[['whoop_demo', 'WHOOP', 'watch'], ['apple_demo', 'Apple Health', 'heart'], ['manual', 'Manual entry', 'edit']].map(([id, label, glyph]) => `<button type="button" class="wh-source ${state.source === id ? 'active' : ''}" data-source="${id}" aria-pressed="${state.source === id}">${icon(glyph)}<strong>${label}</strong><span>${state.source === id ? 'Selected' : 'Choose'}</span></button>`).join('')}</div>
@@ -110,14 +116,13 @@ function chartView(summary) {
   const valueLabel = value => metricValue({ ...active, value });
   return `<div class="wh-chart-top"><h2>Your ${active.label.toLowerCase()} over time</h2><div class="wh-chart-tabs" role="group" aria-label="Choose a metric"><select data-chart-select aria-label="Choose a metric">${metrics.map(m => opt(m.id, m.label, active.id)).join('')}</select></div></div><div class="wh-chart-range"><span>${esc(valueLabel(max))}</span><span>Recorded values · not a clinical score</span></div><svg class="wh-trend-chart" viewBox="0 0 760 200" role="img" aria-label="${esc(active.label)} across ${values.length} fictional days, from ${esc(valueLabel(values[0][active.key]))} to ${esc(valueLabel(values.at(-1)[active.key]))}"><path d="M16 40H744M16 102H744M16 165H744" fill="none" stroke="currentColor" class="wh-chart-grid"/><polygon points="16,195 ${line} 744,195" class="wh-chart-area"/><polyline points="${line}" fill="none" class="wh-chart-line"/>${coords.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="3" class="wh-chart-point"><title>${values[i].date}: ${esc(valueLabel(values[i][active.key]))}</title></circle>`).join('')}</svg><div class="wh-chart-dates"><span>${summary.startDate}</span><span>${esc(valueLabel(min))}–${esc(valueLabel(max))}</span><span>${summary.endDate}</span></div>`;
 }
-function challengeCheckpointView() {
-  const records = getChallengeHealthCheckpoints();
-  const cards = records.map(record => '<article class="wh-stat"><span>Day ' + record.day + ' · Health checkpoint</span><strong>' + esc(record.weightKg) + ' kg</strong><small>' + (record.heightCm == null ? 'Height not provided' : 'Height · ' + esc(record.heightCm) + ' cm') + ' · ' + new Date(record.recordedAt).toLocaleDateString('en-GB') + '</small>' + (record.note ? '<small>' + esc(record.note) + '</small>' : '') + '</article>').join('');
-  return '<section class="wh-panel wh-chart-panel"><span class="wh-label">SNACK CHALLENGE</span><h2>Weekly body measurements</h2><p class="wh-caption">Checkpoint entries saved in this browser. They are kept separate from AI analysis.</p>' + (records.length ? '<div class="wh-metric-row">' + cards + '</div>' : '<p class="wh-caption">Your Day 7 and Day 14 check-ins will appear here.</p>') + '</section>';
-}
-
 function dataView() {
-  if (!state.profile) return `${pageTitle('Your health snapshot.', 'A clear view of the data you choose to add.')}${empty('No data to view yet.', 'Choose a demo source or add a fictional manual entry to get started.')}${challengeCheckpointView()}`;
+  const registrations = getCommunityActivities().filter(activity => getCommunityState().registrations[activity.id]?.includes(CURRENT_MEMBER));
+  const section = window.location.hash.split('/')[3] || '';
+  return renderJourneyView({ journey: readJourney(), legacyCheckpoints: getChallengeHealthCheckpoints(), section, addActivity: window.location.hash.split('/')[4] === 'add', reportHTML: insightsView(), consentHTML: aiConsent(true), busy: state.busy, notice: state.notice, activityError: state.activityError, registrations }) + (section === 'records' && state.profile ? `<details class="wh-wearable-details"><summary>Optional wearable snapshot</summary>${wearableDataView()}</details>` : '');
+}
+function wearableDataView() {
+  if (!state.profile) return `${pageTitle('Your health snapshot.', 'A clear view of the data you choose to add.')}${empty('No data to view yet.', 'Add a health check to get started.')}`;
   const summary = summarizeProfile(state.profile);
   const metrics = summary.metrics.filter(m => m.value !== null);
   const stat = m => `<article class="wh-stat"><span>${esc(m.label)}</span><strong>${esc(metricValue(m))}</strong><small>${m.samples} ${m.samples === 1 ? 'reading' : 'readings'} in the final ${summary.recentDays} ${summary.recentDays === 1 ? 'day' : 'days'}</small></article>`;
@@ -125,7 +130,7 @@ function dataView() {
   const c = state.profile.checkIn;
   const tags = [`Energy · ${c.energy}`, `Stress · ${c.stress}`, ...(c.sleepQuality ? [`Sleep quality · ${c.sleepQuality}`] : []), ...(c.mood ? [`Mood · ${c.mood}`] : []), ...(c.discomfortScore != null ? [`Discomfort · ${c.discomfortScore}/10`] : [])];
   return `${pageTitle('Your health snapshot.', `${esc(sourceName())} · ${summary.startDate} to ${summary.endDate}`, linkButton('collect', 'Change data', true))}
-    ${challengeCheckpointView()}<div class="wh-metric-row">${metrics.slice(0, 3).map(stat).join('')}</div>
+    <div class="wh-metric-row">${metrics.slice(0, 3).map(stat).join('')}</div>
     ${metrics.length > 3 ? `<details class="wh-more-metrics"><summary>More health indicators <span>${metrics.length - 3} additional metrics</span></summary><div class="wh-metric-row wh-extra-metrics">${metrics.slice(3).map(stat).join('')}</div></details>` : ''}
     <section class="wh-panel wh-chart-panel" data-chart-panel>${chartView(summary)}</section>
     <div class="wh-data-bottom"><section class="wh-panel wh-checkin"><span class="wh-label">THE REST OF THE PICTURE</span><h2>How the day feels.</h2><div class="wh-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div><p>${esc(c.notes) || 'No extra context added.'}</p>${c.activityRestrictions ? `<p><strong>Activity restrictions</strong><br>${esc(c.activityRestrictions)}</p>` : ''}</section><aside class="wh-data-invite"><span class="wh-entrance-icon">${icon('chat')}</span><h2>Want to talk it through?</h2><p>Ask AI about these patterns, or what to consider before choosing an activity.</p>${linkButton('chat/conversation', 'Open AI conversation')}</aside></div>
@@ -133,6 +138,8 @@ function dataView() {
 }
 
 function evidenceLabel(result, id) {
+  if (id === 'journey') return 'Saved health checks and calculated changes';
+  if (id === 'activities') return 'Dated, self-reported activities (attendance unverified)';
   if (id === 'checkIn') return `Check-in: ${result.evidence.checkIn.energy} energy, ${result.evidence.checkIn.stress} stress`;
   if (id === 'answers' || id === 'conversation') return 'Conversation';
   const metric = result.evidence.metrics.find(m => m.id === id);
@@ -144,102 +151,68 @@ function assistantMessage(message, isLast) {
   return `<article class="wh-message assistant ${urgent ? 'urgent' : ''}"><span class="wh-guide-avatar" aria-hidden="true">P</span><div class="wh-message-body"><span class="wh-message-name">${r.meta.provider === 'safety_guard' ? 'Local safety notice' : 'PICCA DUO health assistant'}</span><p>${esc(a.summary)}</p>${a.suggestions.length ? `<ul>${a.suggestions.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}${a.observations.length ? `<details class="wh-data-notes"><summary>What this is based on</summary>${a.observations.map(o => `<div><strong>${esc(o.title)}</strong><p>${esc(o.explanation)}</p><small>${o.evidenceIds.map(id => esc(evidenceLabel(r, id))).join(' · ')}</small></div>`).join('')}</details>` : ''}${a.careGuidance.level !== 'wellness' ? `<div class="wh-care"><strong>${urgent ? 'Pause activity planning' : 'A professional can help'}</strong><p>${esc(a.careGuidance.text)}</p>${urgent ? '<a href="tel:1669">Thailand medical emergencies: 1669</a>' : ''}</div>` : ''}${a.followUpQuestions.map((q, i) => `<div class="wh-followup"><p>${esc(q.question)}</p>${isLast ? `<div class="wh-reply-options">${q.options.map((answer, j) => `<button type="button" data-answer="${i}" data-option="${j}">${esc(answer)}</button>`).join('')}</div>` : ''}</div>`).join('')}</div></article>`;
 }
 function welcomeView(needsData = false) {
-  return `<div class="wh-chat-welcome"><span class="wh-welcome-mark">${icon('heart')}</span><h2>Hi, I’m your PICCA DUO health assistant.</h2><p>I’m here to help you understand your health data, check in with how you feel, and find activities that fit your day.</p><p class="wh-welcome-question">How are you feeling today?</p>${needsData ? `<p>Add a fictional health snapshot to unlock AI health insights, personalized event matches and your conversation.</p>${linkButton('collect', 'Add demo data')}` : `<div class="wh-starters">${['Help me understand my data', 'What should I consider before an activity?', 'I’d like a relaxing day in Thailand'].map(p => `<button type="button" data-starter="${esc(p)}">${esc(p)}${icon('arrow')}</button>`).join('')}</div>`}</div>`;
+  return `<div class="wh-chat-welcome"><span class="wh-welcome-mark">${icon('heart')}</span><h2>Hi, I’m your PICCA DUO companion.</h2><p>Let’s talk about your recorded changes, everyday habits and what feels manageable for you.</p><p class="wh-welcome-question">How are you feeling today?</p>${needsData ? `<p>Save your first fictional health check to give this conversation some context.</p>${linkButton('collect', 'Add demo data')}` : `<div class="wh-starters">${['Help me understand my progress', 'How can I build a manageable routine?', 'What context is missing from my records?'].map(p => `<button type="button" data-starter="${esc(p)}">${esc(p)}${icon('arrow')}</button>`).join('')}</div>`}</div>`;
 }
 function threadView() {
   if (!state.messages.length) return welcomeView();
-  return state.messages.map((m, i) => m.role === 'user' ? `<article class="wh-message user"><div class="wh-user-message"><p>${esc(m.content)}</p>${m.failed ? '<small>Not sent</small>' : ''}</div></article>` : assistantMessage(m, i === state.messages.length - 1)).join('') + (state.busy ? '<div class="wh-thinking" role="status"><span class="wh-guide-avatar" aria-hidden="true">W</span><span>Thinking through your demo data<span class="wh-dots" aria-hidden="true">…</span></span></div>' : '');
+  return state.messages.map((m, i) => m.role === 'user' ? `<article class="wh-message user"><div class="wh-user-message"><p>${esc(m.content)}</p>${m.failed ? '<small>Not sent</small>' : ''}</div></article>` : assistantMessage(m, i === state.messages.length - 1)).join('') + (state.busy ? '<div class="wh-thinking" role="status"><span class="wh-guide-avatar" aria-hidden="true">P</span><span>Thinking through your demo data<span class="wh-dots" aria-hidden="true">…</span></span></div>' : '');
 }
-function briefView() {
-  const c = state.result?.recommendationContext;
-  if (!c) return '<div class="wh-brief-empty"><h3>Your activity brief</h3><p>Activity preferences appear after your health analysis or conversation.</p></div>';
-  return `<div class="wh-brief"><span class="wh-label">YOUR ACTIVITY PREFERENCES</span><h3>Your activity brief</h3><p>${esc(c.explanation)}</p><div class="wh-tags">${c.interestTags.map(t => `<span>${esc(t)}</span>`).join('')}</div><dl><div><dt>Intensity</dt><dd>${esc(c.preferredIntensity)}</dd></div><div><dt>Budget</dt><dd>${c.budgetTHB === 0 ? 'Free only' : `Up to ฿${c.budgetTHB.toLocaleString('en')}`}</dd></div></dl>${c.requiresProfessionalClearance ? '<p class="wh-clearance">Check activity restrictions with a qualified professional first.</p>' : ''}${c.avoid.length ? `<details><summary>Things to consider</summary><ul>${c.avoid.map(item => `<li>${esc(item)}</li>`).join('')}</ul></details>` : ''}<button class="wh-button" type="button" data-apply ${state.busy ? 'disabled' : ''}>${state.context ? 'Preferences applied' : 'Use activity preferences'}${icon('arrow')}</button><button class="wh-text-link" type="button" data-export>Export brief</button><p class="wh-caption" role="status">${state.context ? 'Ready for activity matching. All activities remain available.' : 'Review these preferences before applying them.'}</p></div>`;
-}
-
 function insightsView() {
-  if (state.task === 'report') return '<div class="wh-ai-placeholder" role="status"><span class="wh-mini-badge">Analyzing your snapshot</span><h3>Connecting the dots.</h3><p>Looking at your recorded patterns and check-in, then preparing activity preferences.</p></div>';
+  if (state.task === 'report') return '<p class="wh-review-prompt" role="status">Reviewing your checks and reported activities…</p>';
   if (state.reportError) return `<div class="wh-error" role="alert">${esc(state.reportError)}</div>`;
-  if (!state.report) return '<div class="wh-ai-placeholder"><span class="wh-ai-symbol">' + icon('data') + '</span><h3>Understand what deserves attention.</h3><p>Get an overview of your sleep, heart rate and other recorded patterns, with supporting data and practical next steps.</p><p class="wh-caption">Select Analyze my data to generate your personal overview.</p></div>';
+  if (!state.report) return '<p class="wh-review-prompt">Generate a summary of your recorded changes and activities when you are ready.</p>';
   const { analysis: a, meta } = state.report;
   const care = a.careGuidance.level;
-  return `<div class="wh-insight-summary"><span class="wh-mini-badge">${care === 'urgent' ? 'Activity planning paused' : care === 'professional_review' ? 'Professional advice recommended' : 'Your data overview'}</span><p>${esc(a.summary)}</p></div>
-    <div class="wh-observations">${a.observations.map(o => `<article class="wh-observation"><h3>${esc(o.title)}</h3><p>${esc(o.explanation)}</p><div class="wh-evidence">${o.evidenceIds.map(id => `<span>${esc(evidenceLabel(state.report, id))}</span>`).join('')}</div></article>`).join('')}</div>
-    ${a.suggestions.length ? `<div class="wh-next-steps"><h3>Small next steps</h3><ul>${a.suggestions.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>` : ''}
+  return `<p class="wh-review-summary">${esc(a.summary)}</p>
     ${care !== 'wellness' ? `<div class="wh-care"><strong>${care === 'urgent' ? 'Seek urgent medical help' : 'Check with a qualified professional'}</strong><p>${esc(a.careGuidance.text)}</p></div>` : ''}
-    <p class="wh-caption">${meta.provider === 'safety_guard' ? 'Local safety notice' : 'AI-generated from your fictional snapshot'} · Wellness insights, not a medical diagnosis.</p>`;
+    ${a.suggestions.length ? `<section class="wh-review-next"><h2>Next steps</h2><ul>${a.suggestions.map(s => `<li>${esc(s)}</li>`).join('')}</ul></section>` : ''}
+    ${a.observations.length ? `<details class="wh-review-evidence"><summary>See supporting data</summary>${a.observations.map(o => `<article><h3>${esc(o.title)}</h3><p>${esc(o.explanation)}</p><small>${o.evidenceIds.map(id => esc(evidenceLabel(state.report, id))).join(' · ')}</small></article>`).join('')}</details>` : ''}
+    <p class="wh-caption">${meta.provider === 'safety_guard' ? 'Local safety notice' : 'AI-generated from fictional data'} · ${esc(new Date(meta.generatedAt).toLocaleString('en-GB'))} · Not a medical diagnosis.</p>`;
 }
 
-function healthEventsView() {
-  if (state.busy) return '<div class="wh-ai-placeholder" role="status"><span class="wh-ai-symbol">' + icon('watch') + '</span><h3>Your matches are being updated.</h3><p>Activity suggestions will appear when the current analysis finishes.</p></div>';
-  if (state.reportError) return `<div class="wh-error" role="alert">${esc(state.reportError)}</div>`;
-  if (state.chatError) return `<div class="wh-ai-placeholder"><h3>Let’s finish the conversation first.</h3><p>Resolve the last message to get updated event matches.</p><a class="wh-text-link" href="${aiHref('conversation')}">Open AI conversation ${icon('arrow')}</a></div>`;
-  const result = state.result ?? state.report;
-  if (!result) return '<div class="wh-ai-placeholder"><span class="wh-ai-symbol">' + icon('heart') + '</span><h3>A good day starts with you.</h3><p>Select Find my events to analyze your data and match activities by type, intensity and budget.</p></div>';
-  const context = result.recommendationContext;
-  if (!context || result.analysis.careGuidance.level !== 'wellness' || context.requiresProfessionalClearance) return `<div class="wh-care"><strong>Event recommendations are paused.</strong><p>${esc(result.analysis.careGuidance.text)}</p><p>Confirm activity restrictions with a qualified professional before planning an event.</p></div>`;
-  const matches = recommendHealthEvents(result, getCommunityActivities());
-  return `<p class="wh-event-rationale">${esc(context.explanation)}</p>${context.avoid.length ? `<details class="wh-event-restrictions"><summary>Things to keep in mind</summary><ul>${context.avoid.map(item => `<li>${esc(item)}</li>`).join('')}</ul></details>` : ''}
-    ${matches.length ? `<div class="wh-health-events">${matches.map(({ activity, reason, demoVenue }) => {
-      const date = new Date(activity.startsAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
-      const price = activity.pricingMode === 'free' ? 'Free' : `฿${activity.priceTHB.toLocaleString('en')}`;
-      return `<article class="wh-health-event"><div class="wh-event-topline"><span>${esc(activity.category)}${activity.isDemo ? ' · Demo event' : ''}</span><strong>${esc(price)}</strong></div><h3><a href="#/activity/${encodeURIComponent(activity.id)}">${esc(activity.title)}</a></h3><p class="wh-event-when">${date} ICT · ${esc(activity.format === 'online' ? 'Online' : activity.placeName)}</p><p class="wh-event-match">${icon('heart')}<span>${esc(reason)}</span></p>${demoVenue ? '<p class="wh-caption">Fictional venue · city match unverified</p>' : ''}<a class="wh-text-link" href="#/activity/${encodeURIComponent(activity.id)}">View event ${icon('arrow')}</a></article>`;
-    }).join('')}</div><p class="wh-caption">Matched to AI preferences in the existing catalogue. Demo events are fictional; a match does not establish medical suitability.</p>` : '<div class="wh-ai-placeholder"><h3>No suitable catalogue matches yet.</h3><p>No upcoming events match the activity type, known intensity and budget for this snapshot. Try another city or budget, or browse the full catalogue.</p></div>'}
-    <a class="wh-text-link" href="#/explore">Browse all events ${icon('arrow')}</a>`;
-}
-
-function aiConsent() {
-  return `<label class="wh-consent wh-ai-consent"><input type="checkbox" data-consent ${state.consent ? 'checked' : ''} ${state.busy ? 'disabled' : ''}><span>I agree to share this fictional snapshot and conversation with OpenAI for health insights and activity preferences.</span></label>`;
-}
-
-function aiNavigation(selected) {
-  return `<nav class="wh-ai-feature-nav" aria-label="AI assistant features">${aiEntries.map(entry => `<a href="${aiHref(entry.id)}" ${entry.id === selected ? 'aria-current="page"' : ''}>${icon(entry.glyph)}<span>${entry.short}</span></a>`).join('')}</nav>`;
-}
-
-function aiLandingView() {
-  return `${pageTitle('Your AI assistant.', 'How can I help you today?')}
-    <div class="wh-ai-entrances">${aiEntries.map(entry => `<a class="wh-ai-entry" href="${aiHref(entry.id)}"><span class="wh-ai-entry-icon">${icon(entry.glyph)}</span><div><h2>${entry.title}</h2><p>${entry.copy}</p></div><span class="wh-ai-entry-arrow">${icon('arrow')}</span></a>`).join('')}</div>
-    <p class="wh-ai-session">${state.profile ? `${esc(sourceName())} · ${state.profile.daily.length} days ready to use` : 'Choose an option to get started. You can add demo data inside.'}</p>`;
-}
-
-function insightsPageView() {
-  return `${pageTitle('Health insights.', 'Understand the patterns in your health data.')}${aiConsent()}
-    <section class="wh-panel wh-insights-panel wh-ai-feature-panel" aria-label="AI health insights"><div class="wh-ai-section-heading"><h2>Your latest report</h2><button type="button" class="wh-button" data-run-analysis ${state.busy ? 'disabled' : ''}>${state.task === 'report' ? 'Analyzing…' : state.report ? 'Refresh insights' : 'Analyze my data'}${icon('data')}</button></div><div data-insights aria-live="polite" aria-busy="${state.task === 'report'}">${insightsView()}</div></section>`;
-}
-
-function eventsPageView() {
-  const result = state.result ?? state.report;
-  return `${pageTitle('Event recommendations.', 'Activities picked around your health insights and preferences.')}${aiConsent()}
-    <section class="wh-panel wh-events-panel wh-ai-feature-panel" aria-label="Events picked for you"><div class="wh-ai-section-heading"><h2>Picked for your day</h2><button type="button" class="wh-button" data-run-analysis ${state.busy ? 'disabled' : ''}>${state.task === 'report' ? 'Finding events…' : result ? 'Refresh matches' : 'Find my events'}${icon('heart')}</button></div><div data-health-events aria-live="polite" aria-busy="${state.busy}">${healthEventsView()}</div></section>`;
+function aiConsent(review = false) {
+  const label = review ? 'Share my fictional health history, activities, optional wearable data and conversation with OpenAI for this review.' : 'I agree to share my fictional health-check history, self-reported activities, any optional wearable snapshot and this conversation with OpenAI for a progress review and activity suggestions.';
+  return `<label class="wh-consent wh-ai-consent"><input type="checkbox" data-consent ${state.consent ? 'checked' : ''} ${state.busy ? 'disabled' : ''}><span>${label}</span></label>`;
 }
 
 function conversationPageView() {
-  if (!state.profile) return `${pageTitle('Your health assistant.', 'A little support for your health, your day and your next step.')}<section class="wh-empty wh-chat-intro" aria-label="Meet your health assistant">${welcomeView(true)}</section>`;
-  const summary = summarizeProfile(state.profile);
+  if (!hasContext()) return `${pageTitle('Your AI assistance.', 'A conversation about your journey, at your pace.')}<section class="wh-empty wh-chat-intro">${welcomeView(true)}</section>`;
+  const latest = readJourney().checkIns.at(-1);
   const disabled = state.busy ? 'disabled' : '';
-  return `${pageTitle('AI conversation.', 'Talk through your data, your day or your next activity.', '<button type="button" class="wh-text-link" data-clear-chat>New conversation</button>')}${aiConsent()}<div class="wh-chat-layout wh-conversation-layout"><section class="wh-chat-panel" aria-label="AI conversation"><div class="wh-chat-toolbar"><span class="wh-guide-avatar" aria-hidden="true">W</span><div><strong>PICCA DUO health assistant</strong><span data-api-status>${connectionText()}</span></div><span class="wh-mini-badge">Fictional health data</span></div><div class="wh-thread" data-thread role="log" aria-label="Conversation messages" aria-live="polite" aria-busy="${state.busy}">${threadView()}</div><div class="wh-chat-error" data-chat-error role="alert" ${state.chatError ? '' : 'hidden'}>${esc(state.chatError)}${state.retry ? '<button type="button" class="wh-text-link" data-retry>Try again</button>' : ''}</div><form class="wh-composer" data-chat-form><label for="wh-message" class="wh-sr-only">Message your health assistant</label><textarea id="wh-message" rows="2" maxlength="1200" placeholder="Ask about your data or your next activity…" ${disabled}>${esc(state.composer)}</textarea><button type="submit" class="wh-send" aria-label="Send message" ${disabled}>${icon('send')}</button><span class="wh-composer-hint">Use fictional details · Enter to send, Shift + Enter for a new line</span></form><p class="wh-chat-disclaimer">AI can make mistakes. Wellness information, not diagnosis or treatment.</p></section><aside class="wh-chat-sidebar"><section class="wh-panel wh-context"><span class="wh-label">CONVERSATION CONTEXT</span><h2>Your snapshot</h2><p>${esc(sourceName())} · ${summary.recordedDays} ${summary.recordedDays === 1 ? 'day' : 'days'}</p><dl>${summary.metrics.filter(m => m.value !== null).map(m => `<div><dt>${m.label}</dt><dd>${esc(metricValue(m))}</dd></div>`).join('')}</dl><a class="wh-text-link" href="${href('data')}">View your data ${icon('arrow')}</a><details class="wh-activity-prefs"><summary>Activity preferences</summary><label for="wh-city">Where in Thailand?<select id="wh-city" data-preference="city">${['Bangkok', 'Phuket', 'Chiang Mai', 'Anywhere in Thailand'].map(v => opt(v, v, state.profile.preferences.city)).join('')}</select></label><label for="wh-budget">Budget (THB)<input id="wh-budget" type="number" min="0" max="100000" step="1" data-preference="budgetTHB" value="${state.profile.preferences.budgetTHB}" inputmode="numeric"><small>0 means free activities only.</small></label></details></section><section class="wh-panel wh-brief-panel" data-brief>${briefView()}</section><p class="wh-sidebar-note">Your conversation stays in this app session. Clear the demo or reload to start fresh. OpenAI’s own data policies apply.</p>${state.result ? `<details class="wh-call-details"><summary>Response details</summary><p>Provider: ${esc(state.result.meta.provider)}<br>Model: ${esc(state.result.meta.model || 'Not called')}<br>ID: ${esc(state.result.meta.responseId || 'Local safety notice')}</p></details>` : ''}</aside></div>`;
+  return `${pageTitle('Your AI assistance.', 'Talk about your progress, questions and what feels manageable.')}${aiConsent()}<div class="wh-chat-layout wh-conversation-layout"><section class="wh-chat-panel" aria-label="AI conversation"><div class="wh-chat-toolbar"><span class="wh-guide-avatar" aria-hidden="true">P</span><div><strong>PICCA DUO companion</strong><span data-api-status>${connectionText()}</span></div><span class="wh-mini-badge">Fictional demo</span></div><div class="wh-thread" data-thread role="log" aria-label="Conversation messages" aria-live="polite" aria-busy="${state.busy}">${threadView()}</div><div class="wh-chat-error" data-chat-error role="alert" ${state.chatError ? '' : 'hidden'}>${esc(state.chatError)}${state.retry ? '<button type="button" class="wh-text-link" data-retry>Try again</button>' : ''}</div><form class="wh-composer" data-chat-form><label for="wh-message" class="wh-sr-only">Message your health assistant</label><textarea id="wh-message" rows="2" maxlength="1200" placeholder="Ask about your progress or share how you feel…" ${disabled}>${esc(state.composer)}</textarea><button type="submit" class="wh-send" aria-label="Send message" ${disabled}>${icon('send')}</button><span class="wh-composer-hint">Fictional details only · Enter to send, Shift + Enter for a new line</span></form><p class="wh-chat-disclaimer">AI can make mistakes. Supportive guidance, not a medical diagnosis.</p><button type="button" class="wh-text-link" data-clear-chat>New conversation</button></section><aside class="wh-chat-sidebar"><section class="wh-panel wh-context"><span class="wh-label">YOUR RECORDED CONTEXT</span><h2>Your journey so far</h2><p>${contextCaption()} · ${readJourney().activities.length} self-reported activities</p>${latest ? `<dl><div><dt>Weight</dt><dd>${latest.weightKg} kg</dd></div><div><dt>Height</dt><dd>${latest.heightCm} cm</dd></div><div><dt>Age</dt><dd>${latest.age}</dd></div></dl>` : ''}<a class="wh-text-link" href="#/health/data">View your timeline ${icon('arrow')}</a></section><p class="wh-sidebar-note">Your timeline is saved on this device. This conversation stays in the app session.</p>${state.result ? `<details class="wh-call-details"><summary>Response details</summary><p>Provider: ${esc(state.result.meta.provider)}<br>Model: ${esc(state.result.meta.model || 'Not called')}<br>ID: ${esc(state.result.meta.responseId || 'Local safety notice')}</p></details>` : ''}</aside></div>`;
 }
-function chatView() {
-  const section = currentAISection();
-  if (!section) return aiLandingView();
-  const navigation = aiNavigation(section.id);
-  if (!state.profile) return `${navigation}${pageTitle(section.title + '.', 'Add a fictional snapshot to get started.')}<section class="wh-empty wh-chat-intro" aria-label="Meet your health assistant">${welcomeView(true)}</section>`;
-  return navigation + ({ insights: insightsPageView, events: eventsPageView, conversation: conversationPageView }[section.id])();
-}
+function chatView() { return conversationPageView(); }
+
 function connectionText() { return state.status === 'ready' ? 'OpenAI configured' : state.status === 'missing' ? 'AI connection not configured yet' : state.status === 'offline' ? 'AI connection unavailable' : 'Checking AI connection…'; }
 function contentView(view) {
-  const aiSection = view === 'chat' && currentAISection();
-  return `<div class="wh-topline"><a href="${aiSection ? href('chat') : '#/health'}" class="wh-home-link">${icon(aiSection ? 'back' : 'heart')} ${aiSection ? 'AI assistant' : 'Your health'}</a><span class="wh-mini-badge">Demo session</span>${state.profile ? '<button type="button" class="wh-text-link" data-clear-demo>Clear demo</button>' : ''}</div>${!aiSection && sections.some(s => s.id === view) ? `<nav class="wh-nav" aria-label="Health navigation">${sections.map(s => `<a href="${href(s.id)}" class="${view === s.id ? 'active' : ''}" ${view === s.id ? 'aria-current="page"' : ''}>${icon(s.id)}${s.label}</a>`).join('')}</nav>` : ''}${({ collect: collectView, data: dataView, chat: chatView }[view] ?? homeView)()}<p class="wh-demo-footer">Demo data only · No wearable connection · You choose what to share</p>`;
+  const isHome = !sections.some(section => section.id === view);
+  const parts = window.location.hash.split('/');
+  const dataDetail = view === 'data' && ['records', 'review', 'activities'].includes(parts[3]);
+  const activityEditor = dataDetail && parts[3] === 'activities' && parts[4] === 'add';
+  const parentHref = isHome ? '#/profile' : activityEditor ? '#/health/data/activities' : dataDetail ? '#/health/data' : '#/health';
+  const parentLabel = isHome ? 'You' : activityEditor ? 'Activity history' : dataDetail ? 'View data' : 'Your health';
+  return `<div class="wh-topline"><a href="${parentHref}" class="wh-home-link">${icon(isHome || dataDetail ? 'back' : 'heart')} ${parentLabel}</a><span class="wh-mini-badge">Demo session</span>${state.profile ? '<button type="button" class="wh-text-link" data-clear-demo>Clear wearable snapshot</button>' : ''}</div>${sections.some(s => s.id === view) ? `<nav class="wh-nav" aria-label="Health navigation">${sections.map(s => `<a href="${href(s.id)}" class="${view === s.id ? 'active' : ''}" ${view === s.id ? 'aria-current="page"' : ''}>${icon(s.id)}${s.label}</a>`).join('')}</nav>` : ''}${({ collect: collectView, data: dataView, chat: chatView }[view] ?? homeView)()}<p class="wh-demo-footer">Demo data only · No wearable connection · You choose what to share</p>`;
 }
 export function renderHealthPage() { return '<section class="well-health" data-health-page></section>'; }
 
 export function mountHealthPage(root) {
   const host = root.querySelector('[data-health-page]');
   const view = window.location.hash.split('/')[2] || 'home';
+  host.dataset.view = view;
+  const savedJourney = readJourney();
+  const revision = JSON.stringify([savedJourney.checkIns, savedJourney.activities]);
+  if (state.journeyRevision !== revision) {
+    state.consent = false; state.report = null; state.result = null; state.reportError = ''; clearConversation();
+    state.journeyRevision = revision;
+  }
+  const latest = latestHealthProfile();
+  state.checkDraft = { age: latest?.age ?? '', gender: latest?.gender ?? '', heightCm: latest?.heightCm ?? '', weightKg: '', measuredAt: localDateTime(), localConsent: false };
   let alive = true, version = 0, controller, pendingMessage;
   const statusController = new AbortController();
   function draw() {
     if (!alive) return;
     host.innerHTML = contentView(view); bind();
+    host.querySelectorAll('[data-journey-activity-form] input, [data-journey-activity-form] select, [data-journey-activity-form] button').forEach(input => { input.disabled = state.busy; });
     host.querySelectorAll('[data-preference], [data-answer], [data-starter]').forEach(input => { input.disabled = state.busy; });
     host.querySelectorAll('[data-apply], [data-export]').forEach(button => { button.disabled = state.busy || Boolean(state.chatError); });
     const thread = host.querySelector('[data-thread]');
@@ -266,12 +239,12 @@ export function mountHealthPage(root) {
   async function analyzeSnapshot() {
     if (state.busy) return;
     if (!state.consent) {
-      state.reportError = 'Tick the consent box above before sharing fictional data with OpenAI.';
+      state.reportError = 'Tick the AI-sharing consent box before requesting your review.';
       draw(); host.querySelector('[data-consent]')?.focus(); return;
     }
     let request;
     const history = state.messages.filter(m => !m.failed && !m.pending).slice(-8).map(m => ({ role: m.role, content: m.content.slice(0, 4000) }));
-    try { request = validateRequest({ profile: state.profile, consent: { aiProcessing: true }, answers: [], history }); }
+    try { request = validateRequest({ profile: state.profile || undefined, journey: journeyContext(), preferences: state.journeyPreferences, consent: { aiProcessing: true }, answers: [], history }); }
     catch (error) { state.reportError = error.message; draw(); return; }
     state.report = null; state.reportError = ''; state.chatError = ''; pendingMessage = null;
     publishContext(null); state.busy = true; state.task = 'report';
@@ -282,7 +255,7 @@ export function mountHealthPage(root) {
     try {
       const response = await fetch('/api/health/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request), signal: requestController.signal });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error?.message || 'Health insights could not be generated. Please try again.');
+      if (!response.ok) throw new Error(result.error?.code === 'API_KEY_MISSING' ? 'AI review is not connected yet. Your timeline is saved; you can keep recording checks and activities.' : result.error?.message || 'Your progress review could not be generated. Please try again.');
       if (!alive || thisVersion !== version) return;
       state.report = result; state.result = result;
     } catch (error) {
@@ -304,7 +277,7 @@ export function mountHealthPage(root) {
       const reportContext = ['Previously generated snapshot insights:', a.summary, ...a.observations.map(o => `${o.title}: ${o.explanation}`), ...a.suggestions, `Care guidance (${a.careGuidance.level}): ${a.careGuidance.text}`].join('\n').slice(0, 4000);
       history = [{ role: 'assistant', content: reportContext }, ...history.slice(-7)];
     }
-    try { request = validateRequest({ profile: state.profile, consent: { aiProcessing: state.consent }, answers: [], history, message }); }
+    try { request = validateRequest({ profile: state.profile || undefined, journey: journeyContext(), preferences: state.journeyPreferences, consent: { aiProcessing: state.consent }, answers: [], history, message }); }
     catch (error) { chatError(error.message); return; }
     state.chatError = ''; state.retry = null;
     if (state.context) publishContext(null);
@@ -337,6 +310,38 @@ export function mountHealthPage(root) {
     } finally { clearTimeout(timer); if (alive && thisVersion === version) { state.busy = false; state.task = null; draw(); } }
   }
   function bind() {
+    const checkForm = host.querySelector('[data-journey-check-form]');
+    checkForm?.addEventListener('input', event => {
+      state.checkDraft[event.target.name] = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
+    });
+    checkForm?.addEventListener('submit', event => {
+      event.preventDefault();
+      const values = new FormData(event.currentTarget);
+      try {
+        if (!values.has('localConsent')) throw new Error('Confirm that these are fictional details before saving on this device.');
+        const checkpoint = /^quest-(0|6|13)$/.exec(window.location.hash.split('/')[3] || '');
+        const questDay = checkpoint ? Number(checkpoint[1]) : null;
+        if (questDay !== null && currentQuestDay() !== questDay) throw new Error('Complete the earlier quest steps before this health check.');
+        saveCheckIn({ age: Number(values.get('age')), gender: String(values.get('gender')), heightCm: Number(values.get('heightCm')), weightKg: Number(values.get('weightKg')), measuredAt: new Date(String(values.get('measuredAt'))).toISOString() }, { questDay });
+        state.notice = questDay !== null ? `Health check saved. Day ${questDay + 1} is now complete.` : 'Health check saved. Your earlier records are still in the timeline.';
+        state.checkError = ''; state.report = null; state.result = null; state.consent = false; clearConversation();
+        window.location.hash = '/health/data';
+      } catch (error) { state.checkError = error.message; draw(); host.querySelector('[data-check-error]')?.scrollIntoView({ block: 'nearest' }); }
+    });
+    host.querySelector('[data-journey-activity-form]')?.addEventListener('submit', event => {
+      event.preventDefault();
+      const values = new FormData(event.currentTarget);
+      try {
+        if (!values.has('participated')) throw new Error('Confirm that you completed this fictional activity.');
+        saveParticipation({ title: String(values.get('title')), category: String(values.get('category')), occurredOn: String(values.get('occurredOn')) });
+        state.notice = 'Activity saved as self-reported participation.';
+        state.journeyRevision = JSON.stringify([readJourney().checkIns, readJourney().activities]);
+        state.activityError = ''; state.report = null; state.result = null; state.consent = false; clearConversation();
+        window.location.hash = '/health/data/activities';
+      } catch (error) {
+        const notice = host.querySelector('[data-activity-error]'); notice.textContent = error.message; notice.hidden = false;
+      }
+    });
     host.querySelectorAll('[data-source]').forEach(button => button.addEventListener('click', () => { state.source = button.dataset.source; newDraft(); draw(); }));
     host.querySelector('[data-persona]')?.addEventListener('change', event => { state.personaId = event.target.value; newDraft(); draw(); });
     host.querySelectorAll('[data-draft], [data-metric], [data-date]').forEach(input => input.addEventListener('input', () => {
@@ -366,20 +371,6 @@ export function mountHealthPage(root) {
       state.composer = `${q.question}\n${q.options[Number(button.dataset.option)]}`.slice(0, 1200); send();
     }));
     host.querySelector('[data-retry]')?.addEventListener('click', () => send(state.retry, true));
-    host.querySelectorAll('[data-preference]').forEach(input => input.addEventListener('input', () => {
-      state.profile.preferences[input.dataset.preference] = input.dataset.preference === 'budgetTHB' ? (input.value === '' ? null : Number(input.value)) : input.value;
-      state.result = null; state.report = null; state.reportError = ''; publishContext(null);
-      for (const [selector, render] of [['[data-brief]', briefView], ['[data-insights]', insightsView], ['[data-health-events]', healthEventsView]]) {
-        const panel = host.querySelector(selector);
-        if (panel) panel.innerHTML = render();
-      }
-    }));
-    host.querySelector('[data-apply]')?.addEventListener('click', () => { if (!state.busy && !state.chatError) { publishContext(state.result.recommendationContext); draw(); } });
-    host.querySelector('[data-export]')?.addEventListener('click', () => {
-      if (state.busy || state.chatError) return;
-      const url = URL.createObjectURL(new Blob([JSON.stringify(state.result.recommendationContext, null, 2)], { type: 'application/json' }));
-      const link = document.createElement('a'); link.href = url; link.download = 'wellday-demo-activity-brief.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    });
     host.querySelector('[data-clear-chat]')?.addEventListener('click', () => { stop(); clearConversation(); draw(); });
     host.querySelector('[data-clear-demo]')?.addEventListener('click', () => { stop(); publishContext(null); const status = state.status; state = freshState(); state.status = status; if (view === 'home') draw(); else window.location.hash = '/health'; });
     host.querySelector('[data-decline]')?.addEventListener('click', () => { stop(); publishContext(null); const status = state.status; state = freshState(); state.status = status; });

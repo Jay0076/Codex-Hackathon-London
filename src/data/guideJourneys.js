@@ -1,3 +1,5 @@
+import { profileStorage } from './profileSession.js';
+
 // City advice is editorial. Experiences are real provider-listed recurring offers,
 // checked on 2026-11-28; these records do not represent live seats or ticket bookings.
 export const cityJourneys = {
@@ -203,14 +205,14 @@ export function recommendGuideEvents({ cityId, interest = 'All', preferences, sa
 
 export function readSavedGuideEvents(storage) {
   try {
-    const raw = JSON.parse((storage ?? globalThis.localStorage).getItem(GUIDE_SAVED_EVENTS_KEY) || '[]');
+    const raw = JSON.parse((storage ?? profileStorage()).getItem(GUIDE_SAVED_EVENTS_KEY) || '[]');
     return Array.isArray(raw) ? [...new Set(raw.filter(id => guideEvents.some(event => event.id === id)))] : [];
   } catch { return []; }
 }
 
 export function toggleSavedGuideEvent(id, storage) {
   if (!guideEvents.some(event => event.id === id)) throw new Error('This event is no longer in the guide.');
-  const target = storage ?? globalThis.localStorage;
+  const target = storage ?? profileStorage();
   const saved = readSavedGuideEvents(target);
   const next = saved.includes(id) ? saved.filter(value => value !== id) : [...saved, id];
   try { target.setItem(GUIDE_SAVED_EVENTS_KEY, JSON.stringify(next)); }

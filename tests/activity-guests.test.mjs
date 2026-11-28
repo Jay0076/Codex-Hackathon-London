@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { profileStorage } from '../src/data/profileSession.js';
 
 const saved = new Map();
 globalThis.localStorage = {
@@ -26,7 +27,7 @@ test('registration is event-specific, shared, persistent and reversible', () => 
   assert.equal(activityGuestCount(first.id), 1);
   assert.equal(activityGuestCount(second.id), 0);
   assert.equal(activityGuestCount('sample-movement-01'), 3);
-  const persisted = JSON.parse(saved.get(COMMUNITY_STORAGE_KEY));
+  const persisted = JSON.parse(profileStorage().getItem(COMMUNITY_STORAGE_KEY));
   assert.deepEqual(persisted.registrations[first.id], ['you']);
   assert.deepEqual(persisted.registrations['sample-movement-01'], ['alex', 'niran', 'sophie']);
   assert.ok(persisted.posts.length > 0, 'Existing community content is preserved');

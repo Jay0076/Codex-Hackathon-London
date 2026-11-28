@@ -22,6 +22,18 @@ test('public static assets work while configuration and server files stay privat
   });
 });
 
+test('the two PICCA DUO brand assets are public with image MIME types while other branding paths stay closed', async () => {
+  await withServer({ apiKey: '' }, async url => {
+    for (const [path, type] of [['picca-duo-mark.png', 'image/png'], ['picca-duo-wordmark.svg', 'image/svg+xml']]) {
+      const response = await fetch(`${url}/assets/branding/${path}`);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('content-type'), type);
+      assert.ok((await response.arrayBuffer()).byteLength > 0);
+    }
+    assert.equal((await fetch(`${url}/assets/branding/private.json`)).status, 404);
+  });
+});
+
 test('method, content type, malformed JSON, payload size and cross-origin checks work', async () => {
   await withServer({}, async url => {
     const endpoint = `${url}/api/health/analyze`;

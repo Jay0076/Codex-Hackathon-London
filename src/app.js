@@ -1,18 +1,18 @@
-import { saveChallengeHealthCheckpoint } from './health/collectionStore.js';
 import { renderShell } from './components/appShell.js';
 import { renderExplorePage } from './pages/explorePage.js';
 import { renderChallengePage } from './pages/challengePage.js';
 import { renderProfilePage } from './pages/profilePage.js';
 import { renderWelcomePage } from './pages/welcomePage.js';
 import { renderCommunityPage, renderPostPage, renderActivityCommunityPage, renderMemberPage, renderMessagesPage, bindCommunityActions } from './pages/communityPage.js';
-import { renderHealthPage, mountHealthPage } from './health/page.js';
-import { toggleChallengeActivity, completeChallengeActivity, completeHealthCheckpoint, claimChallengeReward, getChallengeState } from './data/challengeStore.js';
+import { renderHealthPage, mountHealthPage, resetHealthSession } from './health/page.js';
+import { toggleChallengeActivity, completeChallengeActivity, claimChallengeReward, getChallengeState } from './data/challengeStore.js';
+import { saveCheckIn, saveParticipation, migrateLegacyProfile, latestHealthProfile } from './health/journey.js';
+import { currentQuestDay } from './data/questStore.js';
+import { DAYS } from './pages/challengePage.js';
+import { readCurrentUser as readDemoUser, profileStorage, profileScope, createLocalProfile, endProfileSession, GUEST_KEY as DEMO_GUEST_KEY, PREFERENCES_KEY } from './data/profileSession.js';
+import { continueAsAlex } from './data/demoAlex.js';
 
-const PREFERENCES_KEY = 'wellness-demo-preferences';
-const DEMO_USER_KEY = 'wellday-demo-user';
-const DEMO_GUEST_KEY = 'wellday-demo-guest';
-const HEALTH_PROFILE_KEY = 'wellday-demo-health-profile';
-const exploreState = {
+const freshExploreState = () => ({
   view: 'list',
   category: 'All',
   sort: 'forYou',
@@ -20,7 +20,9 @@ const exploreState = {
   location: null,
   locationMessage: '',
   filters: { date: 'any', price: 'any', intensity: 'any', setting: 'any', language: 'any', radius: '10', area: 'all' },
-};
+});
+let exploreState = freshExploreState();
+let activeScope = profileScope();
 
 const pages = {
   welcome: () => renderWelcomePage(),
@@ -40,7 +42,13 @@ let disposePage;
 export function renderApp(root) {
   disposePage?.();
   disposePage = null;
+  if (activeScope !== profileScope()) {
+    activeScope = profileScope();
+    resetHealthSession();
+    exploreState = freshExploreState();
+  }
   const [requestedRoute, encodedId] = window.location.hash.replace(/^#\/?/, '').split('/');
+  migrateLegacyProfile();
   const user = readDemoUser();
   const healthProfile = readHealthProfile();
   const guest = localStorage.getItem(DEMO_GUEST_KEY) === 'true';
@@ -57,28 +65,16 @@ export function renderApp(root) {
     : bindCommunityActions(root, () => renderApp(root));
 }
 
-function readDemoUser() {
-  try {
-    const user = JSON.parse(localStorage.getItem(DEMO_USER_KEY) || 'null');
-    return user && typeof user.displayName === 'string' ? user : null;
-  } catch {
-    return null;
-  }
-}
-
 function readPreferences() {
   try {
-    return JSON.parse(localStorage.getItem(PREFERENCES_KEY) || 'null');
+    return JSON.parse(profileStorage().getItem(PREFERENCES_KEY) || 'null');
   } catch {
     return null;
   }
 }
 
 function readHealthProfile() {
-  try {
-    const profile = JSON.parse(localStorage.getItem(HEALTH_PROFILE_KEY) || 'null');
-    return profile && typeof profile === 'object' ? profile : null;
-  } catch { return null; }
+  return latestHealthProfile();
 }
 
 function bindPageActions(root, route) {
@@ -104,8 +100,7 @@ function bindChallengeActions(root) {
     renderApp(root);
   }));
   root.querySelector('[data-health-checkpoint]')?.addEventListener('click', () => {
-    completeHealthCheckpoint();
-    renderApp(root);
+    window.location.hash = '/health/collect';
   });
   root.querySelector('[data-claim-reward]')?.addEventListener('click', () => {
     claimChallengeReward();
@@ -115,6 +110,7 @@ function bindChallengeActions(root) {
 
 function bindGuestAction(root) {
   root.querySelectorAll('[data-continue-guest]').forEach((button) => button.addEventListener('click', () => {
+    endProfileSession();
     localStorage.setItem(DEMO_GUEST_KEY, 'true');
     window.location.hash = '/explore';
   }));
@@ -131,25 +127,28 @@ function bindDemoAuthActions(root) {
     });
   });
   root.querySelector('[data-demo-sign-in]')?.addEventListener('click', () => {
-    localStorage.setItem(DEMO_USER_KEY, JSON.stringify({ displayName: 'Alex', mode: 'demo' }));
-    localStorage.removeItem(DEMO_GUEST_KEY);
-    continueAfterAuth(root);
+    try { continueAsAlex(); continueAfterAuth(root); }
+    catch { showAuthError(root, 'Could not open Alex’s sample profile. Enable browser storage and try again.'); }
   });
   root.querySelector('[data-demo-sign-up]')?.addEventListener('submit', (event) => {
     event.preventDefault();
     const displayName = new FormData(event.currentTarget).get('displayName').trim().slice(0, 32) || 'PICCA DUO member';
-    localStorage.setItem(DEMO_USER_KEY, JSON.stringify({ displayName, mode: 'demo' }));
-    localStorage.removeItem(DEMO_GUEST_KEY);
-    continueAfterAuth(root);
+    try { createLocalProfile(displayName); continueAfterAuth(root); }
+    catch { showAuthError(root, 'Could not create a local profile. Enable browser storage and try again.'); }
   });
   root.querySelector('[data-sign-out]')?.addEventListener('click', () => {
-    localStorage.removeItem(DEMO_USER_KEY);
-    localStorage.removeItem(DEMO_GUEST_KEY);
-    localStorage.removeItem(PREFERENCES_KEY);
-    localStorage.removeItem(HEALTH_PROFILE_KEY);
-    localStorage.removeItem('wellday-snack-challenge-v1');
+    endProfileSession();
     window.location.hash = '/welcome';
   });
+}
+
+function showAuthError(root, message) {
+  let notice = root.querySelector('[data-auth-error]');
+  if (!notice) {
+    notice = document.createElement('p'); notice.dataset.authError = ''; notice.setAttribute('role', 'alert');
+    root.querySelector('.auth-content')?.append(notice);
+  }
+  notice.textContent = message;
 }
 
 function continueAfterAuth(root) {
@@ -161,7 +160,7 @@ function bindHealthProfileActions(root) {
   root.querySelector('[data-health-profile-form]')?.addEventListener('submit', (event) => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
-    localStorage.setItem(HEALTH_PROFILE_KEY, JSON.stringify({
+    const profile = {
       age: Number(values.get('age')),
       gender: String(values.get('gender') || ''),
       heightCm: Number(values.get('heightCm')),
@@ -169,7 +168,15 @@ function bindHealthProfileActions(root) {
       healthHistory: String(values.get('healthHistory') || '').trim(),
       savedLocally: true,
       updatedAt: new Date().toISOString(),
-    }));
+    };
+    try {
+      saveCheckIn(profile, { kind: readHealthProfile() ? 'profile_update' : 'onboarding' });
+    } catch (error) {
+      let notice = root.querySelector('[data-health-save-error]');
+      if (!notice) { notice = document.createElement('p'); notice.dataset.healthSaveError = ''; notice.setAttribute('role', 'alert'); event.currentTarget.append(notice); }
+      notice.textContent = error.message;
+      return;
+    }
     if (readPreferences() && window.location.hash.endsWith('/health')) {
       window.location.hash = '/challenge';
       return;
@@ -255,44 +262,30 @@ function bindPreferenceActions(root) {
       goal: form.querySelector('[name="goal"]:checked')?.value || 'explore',
       intensity: form.querySelector('[name="intensity"]')?.value || 'any',
     };
-    localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
+    profileStorage().setItem(PREFERENCES_KEY, JSON.stringify(preferences));
     window.location.hash = '/challenge';
   });
   root.querySelector('[data-clear-preferences]')?.addEventListener('click', () => {
-    localStorage.removeItem(PREFERENCES_KEY);
+    profileStorage().removeItem(PREFERENCES_KEY);
     renderApp(root);
   });
 }
 
-const QUEST_KEY = 'wellday-14-day-quest-v1';
 document.addEventListener('click', (event) => {
+  const week = event.target.closest('[data-quest-week]');
+  if (week) {
+    if (!['0', '1'].includes(week.dataset.questWeek)) return;
+    try { profileStorage().setItem('wellday-14-day-quest-week', week.dataset.questWeek); renderApp(document.querySelector('#app')); }
+    catch { week.textContent = 'Could not save this week'; }
+    return;
+  }
   const trigger = event.target.closest('[data-quest-day]');
   if (!trigger) return;
   const day = Number(trigger.dataset.questDay);
-  if (!Number.isInteger(day) || day === 6 || day === 13) return;
-  const saved = JSON.parse(localStorage.getItem(QUEST_KEY) || '{"completed":[]}');
-  const completed = new Set(saved.completed || []);
-  completed.add(day);
-  localStorage.setItem(QUEST_KEY, JSON.stringify({ completed: [...completed] }));
-  renderApp(document.querySelector('#app'));
-});
-
-document.addEventListener('submit', (event) => {
-  const form = event.target.closest('[data-quest-health-form]');
-  if (!form) return;
-  event.preventDefault();
-  const day = Number(form.dataset.day);
-  if (![7, 14].includes(day)) return;
-  const values = new FormData(form);
-  saveChallengeHealthCheckpoint({
-    day,
-    weightKg: Number(values.get('weightKg')),
-    heightCm: values.get('heightCm') ? Number(values.get('heightCm')) : null,
-    note: String(values.get('note') || '').trim(),
-  });
-  const saved = JSON.parse(localStorage.getItem(QUEST_KEY) || '{"completed":[]}');
-  const completed = new Set(saved.completed || []);
-  completed.add(day - 1);
-  localStorage.setItem(QUEST_KEY, JSON.stringify({ completed: [...completed] }));
-  renderApp(document.querySelector('#app'));
+  if (!Number.isInteger(day) || day !== currentQuestDay()) return;
+  if ([0, 6, 13].includes(day)) { window.location.hash = `/health/collect/quest-${day}`; return; }
+  try {
+    saveParticipation({ title: DAYS[day][1], category: ['Nourish'].includes(DAYS[day][0]) ? 'Food' : ['Move', 'Outdoor', 'Social', 'Partner'].includes(DAYS[day][0]) ? 'Movement' : ['Balance', 'Reflect', 'Sleep'].includes(DAYS[day][0]) ? 'Mindfulness' : 'Wellness', occurredOn: new Date().toISOString().slice(0, 10), source: 'quest' }, { id: `quest-${day}` });
+    renderApp(document.querySelector('#app'));
+  } catch (error) { trigger.textContent = error.message; }
 });
