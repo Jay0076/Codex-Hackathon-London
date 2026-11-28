@@ -2,6 +2,7 @@ const navigation = [
   { id: 'explore', label: 'Explore', icon: '⌕' },
   { id: 'guide', label: 'Thailand Guide', icon: '◌' },
   { id: 'challenge', label: 'My Challenge', icon: '↗' },
+  { id: 'health', label: 'Health & AI', icon: '♡' },
 ];
 
 export function renderShell({ route, content }) {

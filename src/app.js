@@ -3,21 +3,28 @@ import { renderExplorePage } from './pages/explorePage.js';
 import { renderGuidePage } from './pages/guidePage.js';
 import { renderChallengePage } from './pages/challengePage.js';
 import { renderProfilePage } from './pages/profilePage.js';
+import { renderHealthPage, mountHealthPage } from './health/page.js';
 
 const pages = {
   explore: renderExplorePage,
   guide: renderGuidePage,
   challenge: renderChallengePage,
   profile: renderProfilePage,
+  health: renderHealthPage,
 };
+
+let disposePage;
 
 /** Render the selected page inside the shared site shell. */
 export function renderApp(root) {
+  disposePage?.();
+  disposePage = null;
   const route = window.location.hash.replace(/^#\/?/, '') || 'explore';
   const activePage = pages[route] ?? renderExplorePage;
   root.innerHTML = renderShell({ route, content: activePage() });
   bindShellActions(root);
   bindPageActions(root, route);
+  if (route === 'health') disposePage = mountHealthPage(root);
 }
 
 function bindShellActions(root) {
