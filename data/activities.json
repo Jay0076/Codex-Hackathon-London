@@ -606,9 +606,10 @@
     "interestTags": [
       "Social Wellness"
     ],
-    "posterUrl": "https://images.lumacdn.com/uploads/v4/deaed467-5233-408e-97bd-2da14dd445e1.jpg",
+    "posterUrl": "/assets/community/bkk-health-is-wealth-phill-club-collective.png",
     "posterSource": "https://luma.com/sy9844k4",
-    "websiteUrl": "https://luma.com/sy9844k4"
+    "websiteUrl": "https://luma.com/sy9844k4",
+    "posterAlt": "Health is Wealth – Phill Club Collective · organizer artwork"
   },
   {
     "id": "adherence-studio-x-rechill-wellness-social",
@@ -639,7 +640,8 @@
     ],
     "websiteUrl": "https://luma.com/3fhjg0xd",
     "posterSource": "https://luma.com/3fhjg0xd",
-    "posterUrl": "https://images.lumacdn.com/uploads/56/18eda3fe-99b7-465c-878a-f80bd224fc59.jpg"
+    "posterUrl": "/assets/community/bkk-adherence-studio-x-rechill-wellness-social.png",
+    "posterAlt": "Adherence Studio x Rechill Wellness Social · organizer artwork"
   },
   {
     "id": "adherence-studio-x-lucky-girls-club-the-morning-after",
@@ -668,9 +670,10 @@
     "interestTags": [
       "Wellness Club"
     ],
-    "posterUrl": "https://images.lumacdn.com/uploads/ht/00d66478-ee43-4a98-8efd-6d534a04989b.png",
+    "posterUrl": "/assets/community/bkk-adherence-studio-x-lucky-girls-club-the-morning-after.png",
     "posterSource": "https://luma.com/rhvy4ag8",
-    "websiteUrl": "https://luma.com/rhvy4ag8"
+    "websiteUrl": "https://luma.com/rhvy4ag8",
+    "posterAlt": "Adherence Studio x Lucky Girls Club: The Morning After · organizer artwork"
   },
   {
     "id": "general-health-check-up",
@@ -1011,7 +1014,10 @@
     "interestTags": [
       "Functional Training"
     ],
-    "websiteUrl": "https://classpass.com/studios/cubic-emsphere-bangkok#:~:text=The%20Cube"
+    "websiteUrl": "https://classpass.com/studios/cubic-emsphere-bangkok#:~:text=The%20Cube",
+    "posterUrl": "/assets/community/bkk-the-cube.png",
+    "posterSource": "https://cubicsocialclub.com/clubs",
+    "posterAlt": "Cubic Emsphere · provider image"
   },
   {
     "id": "hyrox",
@@ -1040,7 +1046,10 @@
     "interestTags": [
       "Strength & Conditioning"
     ],
-    "websiteUrl": "https://classpass.com/studios/f45-training--asok-bangkok#:~:text=HYROX"
+    "websiteUrl": "https://classpass.com/studios/f45-training--asok-bangkok#:~:text=HYROX",
+    "posterUrl": "/assets/community/bkk-hyrox.png",
+    "posterSource": "https://f45training.com/studio/asok/",
+    "posterAlt": "F45 Training · provider image"
   },
   {
     "id": "hatha-yoga",
@@ -1069,7 +1078,10 @@
     "interestTags": [
       "Yoga"
     ],
-    "websiteUrl": "https://classpass.com/studios/the-green-room-bangkok#:~:text=Hatha%20Yoga"
+    "websiteUrl": "https://classpass.com/studios/the-green-room-bangkok#:~:text=Hatha%20Yoga",
+    "posterUrl": "/assets/community/bkk-hatha-yoga.png",
+    "posterSource": "https://thegreenroomyoga.com/",
+    "posterAlt": "The Green Room · provider image"
   },
   {
     "id": "core-57",
@@ -1098,7 +1110,10 @@
     "interestTags": [
       "Barre"
     ],
-    "websiteUrl": "https://classpass.com/studios/physique-57-sukhumvit-49-studio-bangkok#:~:text=Core%2057"
+    "websiteUrl": "https://classpass.com/studios/physique-57-sukhumvit-49-studio-bangkok#:~:text=Core%2057",
+    "posterUrl": "/assets/community/bkk-core-57.png",
+    "posterSource": "https://physique57bangkok.com/",
+    "posterAlt": "Physique 57 · provider image"
   },
   {
     "id": "total-body-flow",
@@ -1127,7 +1142,10 @@
     "interestTags": [
       "Pilates & Mobility"
     ],
-    "websiteUrl": "https://classpass.com/studios/stretch-studio-sukhumvit-49-bangkok#:~:text=Total%20Body%20Flow"
+    "websiteUrl": "https://classpass.com/studios/stretch-studio-sukhumvit-49-bangkok#:~:text=Total%20Body%20Flow",
+    "posterUrl": "/assets/community/bkk-total-body-flow.png",
+    "posterSource": "https://stretchstudiopilates.com/",
+    "posterAlt": "STRETCH STUDIO · provider image"
   },
   {
     "id": "the-hourglass",
@@ -1156,7 +1174,10 @@
     "interestTags": [
       "Pilates"
     ],
-    "websiteUrl": "https://classpass.com/studios/reformed-pilates-sukhumvit-31-bangkok#:~:text=The%20Hourglass"
+    "websiteUrl": "https://classpass.com/studios/reformed-pilates-sukhumvit-31-bangkok#:~:text=The%20Hourglass",
+    "posterUrl": "/assets/community/bkk-the-hourglass.png",
+    "posterSource": "https://reformedpilatesbkk.com/",
+    "posterAlt": "Reformed Pilates · provider image"
   },
   {
     "id": "peach-camp",
@@ -1185,7 +1206,10 @@
     "interestTags": [
       "Strength Training"
     ],
-    "websiteUrl": "https://classpass.com/studios/crossfit-naga-watthana#:~:text=Peach%20Camp"
+    "websiteUrl": "https://classpass.com/studios/crossfit-naga-watthana#:~:text=Peach%20Camp",
+    "posterUrl": "/assets/community/bkk-peach-camp.png",
+    "posterSource": "https://www.crossfit.com/gym/34784/crossfit-naga",
+    "posterAlt": "CrossFit Naga · provider image"
   },
   {
     "id": "abdominal-sculpting",
@@ -1214,7 +1238,10 @@
     "interestTags": [
       "Reformer Pilates"
     ],
-    "websiteUrl": "https://classpass.com/studios/muse-pilates-asok-bangkok#:~:text=Abdominal%20Sculpting"
+    "websiteUrl": "https://classpass.com/studios/muse-pilates-asok-bangkok#:~:text=Abdominal%20Sculpting",
+    "posterUrl": "/assets/community/bkk-abdominal-sculpting.png",
+    "posterSource": "https://www.gowabi.com/en/provider/muse-pilates-asok",
+    "posterAlt": "H2O Pilates Asok · provider image"
   },
   {
     "id": "crossfit",
@@ -1243,7 +1270,10 @@
     "interestTags": [
       "Functional Training"
     ],
-    "websiteUrl": "https://classpass.com/studios/thonglor-crossfit-bangkok#:~:text=CrossFit"
+    "websiteUrl": "https://classpass.com/studios/thonglor-crossfit-bangkok#:~:text=CrossFit",
+    "posterUrl": "/assets/community/bkk-crossfit.png",
+    "posterSource": "https://www.thonglorcrossfitbkk.com/",
+    "posterAlt": "Thonglor CrossFit · provider image"
   },
   {
     "id": "mat-pilates-hiit",
@@ -1272,7 +1302,10 @@
     "interestTags": [
       "Pilates"
     ],
-    "websiteUrl": "https://classpass.com/studios/the-breathing-room-bangkok#:~:text=Mat%20Pilates%20HIIT"
+    "websiteUrl": "https://classpass.com/studios/the-breathing-room-bangkok#:~:text=Mat%20Pilates%20HIIT",
+    "posterUrl": "/assets/community/bkk-mat-pilates-hiit.png",
+    "posterSource": "https://linktr.ee/thebreathingroompilates",
+    "posterAlt": "The Breathing Room · provider image"
   },
   {
     "id": "vinyasa-flow",
@@ -1301,7 +1334,10 @@
     "interestTags": [
       "Yoga"
     ],
-    "websiteUrl": "https://classpass.com/studios/house-of-om-sanctuary-bangkok#:~:text=Vinyasa%20Flow"
+    "websiteUrl": "https://classpass.com/studios/house-of-om-sanctuary-bangkok#:~:text=Vinyasa%20Flow",
+    "posterUrl": "/assets/community/bkk-vinyasa-flow.png",
+    "posterSource": "https://houseofom.com/bangkok/",
+    "posterAlt": "House of OM Sanctuary · provider image"
   },
   {
     "id": "greek-detox-information-evening-with-dr-lorraine-levy-bangkok",
@@ -1327,7 +1363,11 @@
     "setting": null,
     "format": null,
     "popularity": null,
-    "interestTags": []
+    "interestTags": [],
+    "websiteUrl": "https://henosis.life/classes/greek-detox-evening-bangkok",
+    "posterUrl": "/assets/community/bkk-greek-detox-information-evening-with-dr-lorraine-levy-bangkok.png",
+    "posterSource": "https://henosis.life/classes/greek-detox-evening-bangkok",
+    "posterAlt": "Greek Detox Information Evening with Dr Lorraine Levy, Bangkok · organizer artwork"
   },
   {
     "id": "6th-international-conference-on-alternative-medicine-and-integrative-health-amih-2026",
@@ -1353,7 +1393,11 @@
     "setting": null,
     "format": null,
     "popularity": null,
-    "interestTags": []
+    "interestTags": [],
+    "websiteUrl": "https://amih.alternativemedicineconference.com/",
+    "posterUrl": "/assets/community/bkk-6th-international-conference-on-alternative-medicine-and-integrative-health-amih-2026.png",
+    "posterSource": "https://amih.alternativemedicineconference.com/",
+    "posterAlt": "6th International Conference on Alternative Medicine and Integrative Health (AMIH 2026) · organizer artwork"
   },
   {
     "id": "heart-care-share-by-lactasoy-cpr-aed-training",
@@ -1379,7 +1423,11 @@
     "setting": null,
     "format": null,
     "popularity": null,
-    "interestTags": []
+    "interestTags": [],
+    "websiteUrl": "https://luma.com/mtrbezdy",
+    "posterUrl": "/assets/community/bkk-heart-care-share-by-lactasoy-cpr-aed-training.png",
+    "posterSource": "https://luma.com/mtrbezdy",
+    "posterAlt": "HEART·CARE·SHARE by Lactasoy (CPR & AED Training) · organizer artwork"
   },
   {
     "id": "international-conference-on-food-science-and-nutrition-health",
@@ -1405,7 +1453,11 @@
     "setting": null,
     "format": null,
     "popularity": null,
-    "interestTags": []
+    "interestTags": [],
+    "websiteUrl": "https://food.scientificmeditech.com/",
+    "posterUrl": "/assets/community/bkk-international-conference-on-food-science-and-nutrition-health.png",
+    "posterSource": "https://food.scientificmeditech.com/",
+    "posterAlt": "International Conference on Food Science and Nutrition Health · organizer artwork"
   },
   {
     "id": "globeheal-the-10th-global-public-health-conference",
@@ -1431,7 +1483,11 @@
     "setting": null,
     "format": null,
     "popularity": null,
-    "interestTags": []
+    "interestTags": [],
+    "websiteUrl": "https://healthconference.tiikm.com/",
+    "posterUrl": "/assets/community/bkk-globeheal-the-10th-global-public-health-conference.png",
+    "posterSource": "https://healthconference.tiikm.com/",
+    "posterAlt": "GLOBEHEAL – The 10th Global Public Health Conference · organizer artwork"
   },
   {
     "id": "international-conference-on-occupational-health-patient-safety-public-health",
@@ -1457,7 +1513,11 @@
     "setting": null,
     "format": null,
     "popularity": null,
-    "interestTags": []
+    "interestTags": [],
+    "websiteUrl": "https://patientsafety.mindauthors.com/",
+    "posterUrl": "/assets/community/bkk-international-conference-on-occupational-health-patient-safety-public-health.png",
+    "posterSource": "https://patientsafety.mindauthors.com/",
+    "posterAlt": "International Conference on Occupational Health, Patient Safety & Public Health · organizer artwork"
   },
   {
     "id": "thailand-health-fitness-wellness-expo-2027",
@@ -1483,7 +1543,11 @@
     "setting": null,
     "format": null,
     "popularity": null,
-    "interestTags": []
+    "interestTags": [],
+    "websiteUrl": "https://www.thailandhealthandfitnessexpo.com/",
+    "posterUrl": "/assets/community/bkk-thailand-health-fitness-wellness-expo-2027.png",
+    "posterSource": "https://www.thailandhealthandfitnessexpo.com/",
+    "posterAlt": "Thailand Health, Fitness & Wellness Expo 2027 · organizer artwork"
   },
   {
     "id": "bangkok-counselling-service-individual-counselling",
@@ -1510,7 +1574,10 @@
     "format": "Appointment",
     "popularity": null,
     "interestTags": [],
-    "websiteUrl": "https://www.bangkokcounsellingservice.com/services-available/#:~:text=Individual%20counselling"
+    "websiteUrl": "https://www.bangkokcounsellingservice.com/services-available/#:~:text=Individual%20counselling",
+    "posterUrl": "/assets/community/bkk-bangkok-counselling-service-individual-counselling.png",
+    "posterSource": "https://www.bangkokcounsellingservice.com/services-available/",
+    "posterAlt": "Bangkok Counselling Service · provider image"
   },
   {
     "id": "bangkok-counselling-service-couples-counselling",
@@ -1537,7 +1604,10 @@
     "format": "Appointment",
     "popularity": null,
     "interestTags": [],
-    "websiteUrl": "https://www.bangkokcounsellingservice.com/services-available/#:~:text=Couples%20counselling"
+    "websiteUrl": "https://www.bangkokcounsellingservice.com/services-available/#:~:text=Couples%20counselling",
+    "posterUrl": "/assets/community/bkk-bangkok-counselling-service-couples-counselling.png",
+    "posterSource": "https://www.bangkokcounsellingservice.com/services-available/",
+    "posterAlt": "Bangkok Counselling Service · provider image"
   },
   {
     "id": "bumrungrad-international-hospital-regular-program-health-check-up",
@@ -1564,7 +1634,10 @@
     "format": "Appointment",
     "popularity": null,
     "interestTags": [],
-    "websiteUrl": "https://www.bumrungrad.com/en/health-check-up-center-bangkok-thailand-jci-best/check-up-packages#:~:text=Regular%20Program"
+    "websiteUrl": "https://www.bumrungrad.com/en/health-check-up-center-bangkok-thailand-jci-best/check-up-packages#:~:text=Regular%20Program",
+    "posterUrl": "/assets/community/bkk-bumrungrad-international-hospital-regular-program-health-check-up.png",
+    "posterSource": "https://www.bumrungrad.com/en/health-check-up-center-bangkok-thailand-jci-best/check-up-packages",
+    "posterAlt": "Health Screening Center, 11th floor, Bumrungrad International Clinic Building · provider image"
   },
   {
     "id": "bumrungrad-international-hospital-executive-program-health-check-up",
@@ -1591,7 +1664,10 @@
     "format": "Appointment",
     "popularity": null,
     "interestTags": [],
-    "websiteUrl": "https://www.bumrungrad.com/en/health-check-up-center-bangkok-thailand-jci-best/check-up-packages#:~:text=Executive%20Program"
+    "websiteUrl": "https://www.bumrungrad.com/en/health-check-up-center-bangkok-thailand-jci-best/check-up-packages#:~:text=Executive%20Program",
+    "posterUrl": "/assets/community/bkk-bumrungrad-international-hospital-executive-program-health-check-up.png",
+    "posterSource": "https://www.bumrungrad.com/en/health-check-up-center-bangkok-thailand-jci-best/check-up-packages",
+    "posterAlt": "Health Screening Center, 11th floor, Bumrungrad International Clinic Building · provider image"
   },
   {
     "id": "health-land-traditional-thai-massage",
@@ -1618,7 +1694,10 @@
     "format": "Appointment",
     "popularity": null,
     "interestTags": [],
-    "websiteUrl": "https://www.healthlandspa.com/en/location/bangkok/asoke#:~:text=Traditional%20Thai%20massage"
+    "websiteUrl": "https://www.healthlandspa.com/en/location/bangkok/asoke#:~:text=Traditional%20Thai%20massage",
+    "posterUrl": "/assets/community/bkk-health-land-traditional-thai-massage.png",
+    "posterSource": "https://www.healthlandspa.com/en/location/bangkok/asoke",
+    "posterAlt": "Health Land Asoke, Watthana · provider image"
   },
   {
     "id": "health-land-foot-reflexology-massage",
@@ -1645,6 +1724,9 @@
     "format": "Appointment",
     "popularity": null,
     "interestTags": [],
-    "websiteUrl": "https://www.healthlandspa.com/en/location/bangkok/asoke#:~:text=foot%20massage"
+    "websiteUrl": "https://www.healthlandspa.com/en/location/bangkok/asoke#:~:text=foot%20massage",
+    "posterUrl": "/assets/community/bkk-health-land-foot-reflexology-massage.png",
+    "posterSource": "https://www.healthlandspa.com/en/location/bangkok/asoke",
+    "posterAlt": "Health Land Asoke, Watthana · provider image"
   }
 ]
