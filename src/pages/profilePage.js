@@ -40,7 +40,7 @@ export function renderProfilePage({ preferences, user, healthProfile, step }) {
 }
 
 function renderSignInPage() {
-  return \`
+  return `
     <section class="onboarding-page auth-page">
       <div class="auth-visual">
         <a class="onboarding-brand" href="#/welcome" aria-label="WellDay welcome"><span class="brand-mark"><span></span><span></span><span></span></span><span>WellDay</span></a>
@@ -66,13 +66,13 @@ function renderSignInPage() {
         <button type="button" class="guest-button" data-continue-guest>Continue as a guest <span>→</span></button>
         <p class="signin-note">Guests can browse all activities, use the map, and read the Thailand Guide.</p>
       </div>
-    </section>\`;
+    </section>`;
 }
 
 function renderHealthProfilePage({ user, healthProfile }) {
   const esc = (value) => escapeHtml(String(value ?? ''));
   const genderOptions = [['female','Female'],['male','Male'],['nonbinary','Non-binary'],['prefer-not-to-say','Prefer not to say']];
-  return \`
+  return `
     <section class="onboarding-page health-intake-page">
       <div class="health-intake-hero"><a class="onboarding-brand" href="#/explore" aria-label="WellDay"><span class="brand-mark"><span></span><span></span><span></span></span><span>WellDay</span></a><span class="health-step">YOUR WELLNESS PROFILE · 03 / 04</span></div>
       <div class="health-intake-content">
@@ -81,18 +81,18 @@ function renderHealthProfilePage({ user, healthProfile }) {
         <p class="form-intro">Share a little about yourself to help shape relevant activity suggestions.</p>
         <form class="health-profile-form" data-health-profile-form>
           <div class="health-profile-grid">
-            <label>Age<input name="age" type="number" min="1" max="120" step="1" inputmode="numeric" value="\${esc(healthProfile?.age)}" placeholder="e.g. 32" required /></label>
-            <label>Gender<select name="gender" required><option value="">Choose one</option>\${genderOptions.map(([value,label])=>\`<option value="\${value}" \${healthProfile?.gender===value?'selected':''}>\${label}</option>\`).join('')}</select></label>
-            <label>Height <span class="field-unit">cm</span><input name="heightCm" type="number" min="50" max="260" step="0.1" inputmode="decimal" value="\${esc(healthProfile?.heightCm)}" placeholder="e.g. 168" required /></label>
-            <label>Weight <span class="field-unit">kg</span><input name="weightKg" type="number" min="10" max="350" step="0.1" inputmode="decimal" value="\${esc(healthProfile?.weightKg)}" placeholder="e.g. 62" required /></label>
+            <label>Age<input name="age" type="number" min="1" max="120" step="1" inputmode="numeric" value="${esc(healthProfile?.age)}" placeholder="e.g. 32" required /></label>
+            <label>Gender<select name="gender" required><option value="">Choose one</option>${genderOptions.map(([value,label])=>`<option value="${value}" ${healthProfile?.gender===value?'selected':''}>${label}</option>`).join('')}</select></label>
+            <label>Height <span class="field-unit">cm</span><input name="heightCm" type="number" min="50" max="260" step="0.1" inputmode="decimal" value="${esc(healthProfile?.heightCm)}" placeholder="e.g. 168" required /></label>
+            <label>Weight <span class="field-unit">kg</span><input name="weightKg" type="number" min="10" max="350" step="0.1" inputmode="decimal" value="${esc(healthProfile?.weightKg)}" placeholder="e.g. 62" required /></label>
           </div>
-          <label class="health-history-field">Health conditions or history to keep in mind <span>Optional</span><textarea name="healthHistory" rows="3" maxlength="600" placeholder="Only share what you’re comfortable including.">\${esc(healthProfile?.healthHistory)}</textarea><small>This is for activity context only, not diagnosis or treatment.</small></label>
-          <label class="health-local-consent"><input type="checkbox" name="localConsent" required \${healthProfile?.savedLocally?'checked':''} /><span><strong>Save my profile on this device.</strong><small>Your details stay in this browser and are not uploaded.</small></span></label>
-          <button class="primary-button auth-submit" type="submit">\${healthProfile?'Save health details':'Save & continue'} <span>→</span></button>
+          <label class="health-history-field">Health conditions or history to keep in mind <span>Optional</span><textarea name="healthHistory" rows="3" maxlength="600" placeholder="Only share what you’re comfortable including.">${esc(healthProfile?.healthHistory)}</textarea><small>This is for activity context only, not diagnosis or treatment.</small></label>
+          <label class="health-local-consent"><input type="checkbox" name="localConsent" required ${healthProfile?.savedLocally?'checked':''} /><span><strong>Save my profile on this device.</strong><small>Your details stay in this browser and are not uploaded.</small></span></label>
+          <button class="primary-button auth-submit" type="submit">${healthProfile?'Save health details':'Save & continue'} <span>→</span></button>
         </form>
         <p class="health-privacy-note">You can update these details later. Choosing guest mode skips this step.</p>
       </div>
-    </section>\`;
+    </section>`;
 }
 
 function escapeHtml(value) {
