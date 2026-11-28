@@ -149,6 +149,32 @@ h2 { margin: 5px 0 0; font-family: Manrope, 'DM Sans', sans-serif; font-size: 21
 .consent-strip { display: flex; align-items: flex-start; gap: 10px; margin-top: 20px; padding: 12px; border: 1px solid #e5e9dd; border-radius: 9px; background: #f0f3e9; }.consent-icon { width: 27px; height: 27px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; background: #e0e9d2; color: #77945e; font-size: 13px; }.consent-strip strong { color: #48634e; font-size: 9px; }.consent-strip p { margin: 4px 0 0; color: #859087; font-size: 8px; line-height: 1.5; }.coming-soon { display: none; }
 .site-footer { display: none; }
 
+/* Demo sign-in and profile state */
+.profile-account-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 18px; }
+.demo-user-badge { max-width: 72%; overflow: hidden; color: #69806d; font-size: 8px; font-weight: 800; letter-spacing: .7px; text-overflow: ellipsis; white-space: nowrap; }
+.sign-out-button { padding: 6px 9px; border: 1px solid #e1e7dc; border-radius: 20px; background: transparent; color: #6f8175; font-size: 8px; font-weight: 700; }
+.auth-card { align-self: start; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 14px 0 15px; padding: 4px; border-radius: 8px; background: #f0f2ec; }
+.auth-tab { min-height: 35px; border: 0; border-radius: 6px; background: transparent; color: #87938a; font-size: 9px; font-weight: 800; }
+.auth-tab.is-active { background: var(--paper); color: #315743; box-shadow: 0 1px 4px rgba(34,55,38,.08); }
+.demo-account-card { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 10px; border: 1px solid #e3e8df; border-radius: 9px; background: #fbfaf7; }
+.demo-account-avatar { width: 34px; height: 34px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #e7eddf; color: #52704f; font-family: var(--serif); font-size: 17px; }
+.demo-account-card > span:nth-child(2) { min-width: 0; display: grid; gap: 3px; }
+.demo-account-card strong { color: #405c48; font-size: 10px; }
+.demo-account-card small { color: #929d94; font-size: 8px; }
+.demo-check { margin-left: auto; color: #789763; font-size: 13px; }
+.auth-submit { min-height: 45px; margin-top: 12px; }
+.auth-demo-note { display: flex; align-items: flex-start; gap: 8px; margin-top: 11px; padding: 9px; border-radius: 7px; background: #f1f4eb; }
+.auth-demo-note > span { color: #809a68; font-size: 12px; }
+.auth-demo-note p { margin: 0; color: #748176; font-size: 8px; line-height: 1.45; }
+.guest-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0 8px; color: #a1aaa1; font-size: 7px; font-weight: 800; letter-spacing: 1px; }
+.guest-divider::before, .guest-divider::after { height: 1px; flex: 1; background: #eceee8; content: ''; }
+.guest-button { width: 100%; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #e1e7dc; border-radius: 8px; background: transparent; color: #55705a; font-size: 9px; font-weight: 800; }
+.guest-button span { color: #8da675; font-size: 13px; }
+.display-name-field { display: grid; gap: 6px; color: #6d7d72; font-size: 9px; font-weight: 800; }
+.display-name-field input { width: 100%; height: 42px; padding: 0 11px; border: 1px solid #e3e7df; border-radius: 7px; outline: none; background: #fbfaf7; color: #3b5944; font-size: 10px; }
+.display-name-field input:focus { border-color: #9db48b; box-shadow: 0 0 0 3px #edf2e8; }
+
 @media (min-width: 760px) {
   .topbar { height: 72px; justify-content: initial; gap: 30px; padding: 0 clamp(22px, 5.5vw, 84px); }
   .brand { font-size: 17px; }.brand-mark { width: 28px; height: 28px; }
