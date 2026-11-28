@@ -3,6 +3,7 @@ import { renderExplorePage } from './pages/explorePage.js';
 import { renderGuidePage } from './pages/guidePage.js';
 import { renderChallengePage } from './pages/challengePage.js';
 import { renderProfilePage } from './pages/profilePage.js';
+import { renderWelcomePage } from './pages/welcomePage.js';
 import { renderCommunityPage, renderPostPage, renderActivityCommunityPage, renderMemberPage, renderMessagesPage, bindCommunityActions } from './pages/communityPage.js';
 import { renderHealthPage, mountHealthPage } from './health/page.js';
 import { renderOrganizerPage } from './pages/organizerPage.js';
@@ -15,6 +16,8 @@ import { activityStartDate, shiftCalendarMonth } from './data/activitySchedule.j
 
 const PREFERENCES_KEY = 'wellness-demo-preferences';
 const DEMO_USER_KEY = 'wellday-demo-user';
+const DEMO_GUEST_KEY = 'wellday-demo-guest';
+const HEALTH_PROFILE_KEY = 'wellday-demo-health-profile';
 const exploreState = {
   view: globalThis.location?.pathname.endsWith('/calendar.html') ? 'calendar' : 'list',
   category: 'All',
@@ -25,10 +28,11 @@ const exploreState = {
 };
 
 const pages = {
+  welcome: () => renderWelcomePage(),
   explore: ({ preferences, user }) => renderExplorePage({ preferences, user, state: exploreState }),
   guide: () => renderGuidePage(),
   challenge: () => renderChallengePage(),
-  profile: ({ preferences, user }) => renderProfilePage({ preferences, user }) + '<div class="community-profile-entry"><a href="#/member/you">Your community profile <span aria-hidden="true">→</span></a></div>',
+  profile: ({ preferences, user, healthProfile, id }) => renderProfilePage({ preferences, user, healthProfile, step: id }) + (user && id !== 'health' ? '<div class="community-profile-entry"><a href="#/member/you">Your community profile <span aria-hidden="true">→</span></a></div>' : ''),
   community: () => renderCommunityPage(),
   post: ({ id }) => renderPostPage(id),
   activity: ({ id }) => renderActivityCommunityPage(id),
@@ -45,12 +49,15 @@ export function renderApp(root) {
   disposePage?.();
   disposePage = null;
   const [requestedRoute, encodedId] = window.location.hash.replace(/^#\/?/, '').split('/');
-  const route = Object.hasOwn(pages, requestedRoute) ? requestedRoute : 'explore';
+  const user = readDemoUser();
+  const healthProfile = readHealthProfile();
+  const guest = localStorage.getItem(DEMO_GUEST_KEY) === 'true';
+  const defaultRoute = user ? (healthProfile ? 'explore' : 'profile') : guest ? 'explore' : 'welcome';
+  const route = Object.hasOwn(pages, requestedRoute) ? requestedRoute : defaultRoute;
   let id;
   try { id = encodedId ? decodeURIComponent(encodedId) : undefined; } catch { id = undefined; }
-  const user = readDemoUser();
   const preferences = user ? readPreferences() : null;
-  root.innerHTML = renderShell({ route, user, content: pages[route]({ preferences, user, id }) });
+  root.innerHTML = renderShell({ route, user, healthProfile, content: pages[route]({ preferences, user, healthProfile, id }) });
   bindPageActions(root, route);
   root.querySelector('[data-skip-main]')?.addEventListener('click', (event) => { event.preventDefault(); root.querySelector('main')?.focus(); });
   const disposeContent = route === 'health' ? mountHealthPage(root) : route === 'hub' ? mountWellnessHub(root) : bindCommunityActions(root, () => renderApp(root));
@@ -67,6 +74,13 @@ function readDemoUser() {
   }
 }
 
+function readHealthProfile() {
+  try {
+    const profile = JSON.parse(localStorage.getItem(HEALTH_PROFILE_KEY) || 'null');
+    return profile && typeof profile === 'object' ? profile : null;
+  } catch { return null; }
+}
+
 function readPreferences() {
   try {
     return JSON.parse(localStorage.getItem(PREFERENCES_KEY) || 'null');
@@ -76,8 +90,16 @@ function readPreferences() {
 }
 
 function bindPageActions(root, route) {
+  if (route === 'welcome' || route === 'profile') bindGuestAction(root);
   if (route === 'explore') bindExploreActions(root);
-  if (route === 'profile') { bindDemoAuthActions(root); bindPreferenceActions(root); }
+  if (route === 'profile') { bindDemoAuthActions(root); bindHealthProfileActions(root); bindPreferenceActions(root); }
+}
+
+function bindGuestAction(root) {
+  root.querySelectorAll('[data-continue-guest]').forEach((button) => button.addEventListener('click', () => {
+    localStorage.setItem(DEMO_GUEST_KEY, 'true');
+    window.location.hash = '/explore';
+  }));
 }
 
 function bindDemoAuthActions(root) {
@@ -92,21 +114,39 @@ function bindDemoAuthActions(root) {
   });
   root.querySelector('[data-demo-sign-in]')?.addEventListener('click', () => {
     localStorage.setItem(DEMO_USER_KEY, JSON.stringify({ displayName: 'Alex', mode: 'demo' }));
+    localStorage.removeItem(DEMO_GUEST_KEY);
     renderApp(root);
   });
   root.querySelector('[data-demo-sign-up]')?.addEventListener('submit', (event) => {
     event.preventDefault();
     const displayName = new FormData(event.currentTarget).get('displayName').trim().slice(0, 32) || 'WellDay member';
     localStorage.setItem(DEMO_USER_KEY, JSON.stringify({ displayName, mode: 'demo' }));
+    localStorage.removeItem(DEMO_GUEST_KEY);
     renderApp(root);
-  });
-  root.querySelector('[data-continue-guest]')?.addEventListener('click', () => {
-    window.location.hash = '/explore';
   });
   root.querySelector('[data-sign-out]')?.addEventListener('click', () => {
     localStorage.removeItem(DEMO_USER_KEY);
+    localStorage.removeItem(DEMO_GUEST_KEY);
     localStorage.removeItem(PREFERENCES_KEY);
-    window.location.hash = '/explore';
+    localStorage.removeItem(HEALTH_PROFILE_KEY);
+    window.location.hash = '/welcome';
+  });
+}
+
+function bindHealthProfileActions(root) {
+  root.querySelector('[data-health-profile-form]')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    localStorage.setItem(HEALTH_PROFILE_KEY, JSON.stringify({
+      age: Number(values.get('age')),
+      gender: String(values.get('gender') || ''),
+      heightCm: Number(values.get('heightCm')),
+      weightKg: Number(values.get('weightKg')),
+      healthHistory: String(values.get('healthHistory') || '').trim(),
+      savedLocally: true,
+      updatedAt: new Date().toISOString(),
+    }));
+    renderApp(root);
   });
 }
 

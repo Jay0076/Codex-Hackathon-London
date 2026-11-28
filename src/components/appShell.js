@@ -8,10 +8,10 @@ const navigation = [
   { id: 'profile', label: 'You', icon: icon('user') },
 ];
 
-export function renderShell({ route, content, user }) {
+export function renderShell({ route, content, user, healthProfile }) {
   const activeRoute = ['post', 'activity', 'member'].includes(route) ? 'community' : route;
   return `
-    <div class="app-frame">
+    <div class="app-frame ${route === 'welcome' || (route === 'profile' && (!user || !healthProfile)) ? 'onboarding-shell' : ''}">
       <a class="skip-link" href="#main-content" data-skip-main>Skip to content</a>
       <header class="topbar">
         <a class="brand" href="#/explore" aria-label="WellDay home">

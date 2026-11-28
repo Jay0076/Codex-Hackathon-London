@@ -1,0 +1,70 @@
+/* Welcome, demo sign-in and local health-profile onboarding. */
+.onboarding-shell { min-height:100svh; background:#12251b; }
+.onboarding-shell .topbar,.onboarding-shell .site-footer { display:none; }
+.onboarding-shell main { min-height:100svh; }
+.welcome-page { min-height:100svh; display:grid; place-items:center; padding:18px; background:#101a14; }
+.welcome-cover { width:min(100%,460px); min-height:min(900px,calc(100svh - 36px)); display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:32px; padding:clamp(38px,8vh,74px) 28px 30px; overflow:hidden; border-radius:14px; color:#fff; text-align:center; background:linear-gradient(180deg,rgba(8,23,14,.25),rgba(8,23,14,.43) 48%,rgba(7,20,12,.76)),url('/assets/community/forest.webp') center / cover; }
+.onboarding-brand { display:inline-flex; align-items:center; gap:10px; color:inherit; font-family:'Cormorant Garamond',Georgia,serif; font-size:32px; font-weight:600; letter-spacing:-.8px; }
+.onboarding-brand .brand-mark { width:32px; height:32px; flex:none; }
+.welcome-brand { margin-top:1vh; }
+.welcome-message { max-width:360px; margin:auto 0; }
+.welcome-message > span { font-size:11px; font-weight:700; letter-spacing:1.4px; color:#e4efdc; }
+.welcome-message h1 { margin:17px 0 12px; color:#fff; font-size:clamp(38px,10vw,53px); line-height:1.03; letter-spacing:-1.6px; }
+.welcome-message h1 em { color:#d7e8c6; font-family:'Cormorant Garamond',Georgia,serif; font-size:1.12em; font-weight:500; }
+.welcome-message p { color:rgba(255,255,255,.88); font-size:16px; }
+.welcome-actions { width:min(100%,320px); display:grid; gap:12px; }
+.welcome-primary { min-height:54px; display:flex; align-items:center; justify-content:center; gap:12px; border:1px solid rgba(255,255,255,.35); border-radius:13px; background:rgba(245,249,238,.82); color:#234b38; font-size:17px; font-weight:700; backdrop-filter:blur(12px); }
+.welcome-primary span { font-size:20px; }
+.welcome-guest { min-height:48px; border:1px solid rgba(255,255,255,.55); border-radius:13px; background:rgba(20,42,28,.3); color:#fff; font-size:15px; font-weight:600; backdrop-filter:blur(10px); }
+.welcome-actions small { color:rgba(255,255,255,.76); font-size:11px; letter-spacing:.8px; }
+.auth-page,.health-intake-page { width:min(100%,480px); min-height:100svh; margin:0 auto; background:#fffefa; color:var(--ink); }
+.auth-visual { height:clamp(190px,32svh,275px); display:grid; place-items:center; overflow:hidden; border-radius:0 0 48% 48% / 0 0 24% 24%; background:linear-gradient(180deg,rgba(11,26,19,.28),rgba(11,26,19,.48)),url('/assets/community/forest.webp') center 38% / cover; }
+.auth-content,.health-intake-content { padding:26px 24px 35px; }
+.auth-content h1,.health-intake-content h1 { margin:8px 0 7px; font-size:34px; line-height:1.1; letter-spacing:-1px; }
+.auth-content .form-intro,.health-intake-content .form-intro { margin:0 0 18px; color:#768379; font-size:15px; line-height:1.5; }
+.auth-content .form-step,.health-intake-content .form-step { color:#66816c; font-size:11px; letter-spacing:1px; }
+.auth-content .form-step span,.health-intake-content .form-step span { font-size:11px; }
+.auth-page .auth-tabs { margin:0 0 16px; border-radius:12px; }
+.auth-page .auth-tab { min-height:44px; border-radius:9px; font-size:14px; }
+.auth-page .demo-account-card { min-height:68px; padding:12px; border-radius:12px; }
+.auth-page .demo-account-card strong { font-size:14px; }
+.auth-page .demo-account-card small { font-size:12px; }
+.auth-page .auth-demo-note { margin:15px 0; padding:12px; border-radius:10px; }
+.auth-page .auth-demo-note p { font-size:12px; line-height:1.5; }
+.auth-page .guest-divider { margin:15px 0 8px; font-size:11px; }
+.auth-page .guest-button { min-height:48px; border-radius:12px; font-size:14px; }
+.auth-page .signin-note { margin-top:9px; font-size:12px; }
+.auth-page .auth-submit { min-height:50px; border-radius:12px; font-size:15px; }
+.auth-page .display-name-field { margin:10px 0 14px; font-size:13px; }
+.auth-page .display-name-field input { min-height:48px; border-radius:11px; font-size:16px; }
+.health-intake-hero { min-height:148px; display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:30px 24px; overflow:hidden; border-radius:0 0 36% 36% / 0 0 24% 24%; color:#fff; background:linear-gradient(110deg,rgba(10,33,20,.64),rgba(10,33,20,.2)),url('/assets/community/forest.webp') center 48% / cover; }
+.health-intake-hero .onboarding-brand { font-size:28px; }
+.health-step { align-self:flex-end; color:rgba(255,255,255,.85); font-size:10px; font-weight:700; letter-spacing:.8px; text-align:right; }
+.health-profile-form { display:grid; gap:18px; margin-top:22px; }
+.health-profile-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.health-profile-form label { display:grid; gap:7px; color:#3f5e49; font-size:13px; font-weight:700; }
+.health-profile-form input:not([type=checkbox]),.health-profile-form select,.health-profile-form textarea { width:100%; min-height:48px; padding:11px 12px; border:1px solid #dce5d8; border-radius:12px; background:#f8f9f5; color:#203d32; font:500 15px 'DM Sans',sans-serif; }
+.health-profile-form textarea { min-height:90px; resize:vertical; line-height:1.5; }
+.health-profile-form input:focus,.health-profile-form select:focus,.health-profile-form textarea:focus { outline:3px solid #d9e7ce; border-color:#77956c; }
+.field-unit,.health-history-field > span { color:#849187; font-size:12px; font-weight:500; }
+.health-history-field > span { justify-self:start; margin-top:-25px; margin-left:auto; }
+.health-history-field small,.health-local-consent small { color:#7d897f; font-size:11px; font-weight:400; line-height:1.45; }
+.health-local-consent { display:flex !important; grid-template-columns:20px 1fr; align-items:start; gap:11px !important; padding:13px; border:1px solid #dce7d6; border-radius:12px; background:#f0f4eb; }
+.health-local-consent input { width:18px; height:18px; margin:2px 0 0; accent-color:#347050; }
+.health-local-consent span { display:grid; gap:3px; }
+.health-local-consent strong { font-size:13px; }
+.health-intake-page .auth-submit { min-height:52px; border-radius:12px; font-size:15px; }
+.health-privacy-note { margin:12px 0 0; color:#808c82; text-align:center; font-size:12px; line-height:1.5; }
+.edit-health-link { color:#59764f; font-size:12px; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+@media (max-width:370px) {
+  .health-intake-hero { min-height:135px; padding:24px 18px; }
+  .health-intake-hero .onboarding-brand { font-size:25px; }
+  .health-step { max-width:120px; }
+  .auth-content,.health-intake-content { padding-right:19px; padding-left:19px; }
+  .health-profile-grid { gap:11px; }
+  .health-profile-form label { font-size:12px; }
+}
+@media (min-width:760px) {
+  .welcome-page { padding:26px; }
+  .welcome-cover { min-height:min(900px,calc(100svh - 52px)); }
+}
