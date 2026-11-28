@@ -7,8 +7,9 @@ const interests = [
   ['community', 'Meet people'],
 ];
 
-export function renderProfilePage({ preferences, user }) {
+export function renderProfilePage({ preferences, user, healthProfile, step }) {
   if (!user) return renderSignInPage();
+  if (!healthProfile || step === 'health') return renderHealthProfilePage({ user, healthProfile });
 
   const selected = new Set(preferences?.interests || []);
   const safeName = escapeHtml(user.displayName);
@@ -18,8 +19,8 @@ export function renderProfilePage({ preferences, user }) {
       <div class="profile-layout">
         <div class="profile-intro"><div class="profile-orbit">✳</div><h1>Good to see you,<br /><em>${safeName}.</em></h1><p class="hero-copy">Pick a few things you enjoy. We’ll bring matching activities closer to the top while keeping every activity open to explore.</p><div class="profile-values"><span>✓ Your demo profile stays on this device</span><span>✓ Change your interests any time</span><span>✓ All activities stay open to explore</span></div></div>
         <form class="preference-card" data-preference-form>
-          <div class="profile-account-row"><span class="demo-user-badge">DEMO PROFILE · ${safeName}</span><button type="button" class="sign-out-button" data-sign-out>Sign out</button></div>
-          <div class="form-step">A FEW QUICK PICKS <span>01 / 02</span></div>
+          <div class="profile-account-row"><span class="demo-user-badge">DEMO PROFILE · ${safeName}</span><a class="edit-health-link" href="#/profile/health">Health details</a><button type="button" class="sign-out-button" data-sign-out>Sign out</button></div>
+          <div class="form-step">YOUR ACTIVITY PICKS <span>04 / 04</span></div>
           <h2>What are you curious about?</h2>
           <p class="form-intro">Choose all that sound good.</p>
           <div class="interest-grid">${interests.map(([value, label]) => `<label class="interest-option"><input type="checkbox" name="interest" value="${value}" ${selected.has(value) ? 'checked' : ''} /><span class="interest-check">✓</span><span>${label}</span></label>`).join('')}</div>
@@ -39,35 +40,59 @@ export function renderProfilePage({ preferences, user }) {
 }
 
 function renderSignInPage() {
-  return `
-    <section class="page-wrap simple-page profile-page sign-in-page">
-      <div class="eyebrow"><span class="eyebrow-line"></span>WELCOME TO WELLDAY</div>
-      <div class="profile-layout">
-        <div class="profile-intro"><div class="profile-orbit">✳</div><h1>Your next good day<br /><em>starts here.</em></h1><p class="hero-copy">Sign in to shape your activity picks around what you enjoy. Just exploring? Guests can browse every activity too.</p><div class="profile-values"><span>✓ No real account needed</span><span>✓ Try the complete journey</span><span>✓ Your choices stay on this device</span></div></div>
-        <section class="preference-card auth-card" aria-labelledby="auth-title">
-          <div class="form-step">YOUR WELLDAY <span>01 / 02</span></div>
-          <h2 id="auth-title">Welcome to WellDay</h2>
-          <p class="form-intro">Choose how you’d like to explore.</p>
-          <div class="auth-tabs" role="tablist" aria-label="Demo account options">
-            <button class="auth-tab is-active" type="button" role="tab" aria-selected="true" data-auth-mode="signin">Sign in</button>
-            <button class="auth-tab" type="button" role="tab" aria-selected="false" data-auth-mode="signup">Create account</button>
-          </div>
-          <div class="auth-panel" data-auth-panel="signin" role="tabpanel">
-            <div class="demo-account-card"><span class="demo-account-avatar">A</span><span><strong>Alex Morgan</strong><small>Sample WellDay profile</small></span><span class="demo-check">✓</span></div>
-            <button class="primary-button auth-submit" type="button" data-demo-sign-in>Continue as Alex <span>→</span></button>
-          </div>
-          <form class="auth-panel" data-auth-panel="signup" role="tabpanel" hidden data-demo-sign-up>
-            <label class="display-name-field">What should we call you?<input name="displayName" type="text" maxlength="32" placeholder="Enter a display name" autocomplete="off" required /></label>
-            <button class="primary-button auth-submit" type="submit">Create a demo profile <span>→</span></button>
-          </form>
-          <div class="auth-demo-note"><span>✳</span><p>Demo only. No email or password is requested, and nothing is sent to a server.</p></div>
-          <div class="guest-divider"><span>OR</span></div>
-          <button type="button" class="guest-button" data-continue-guest>Continue as a guest <span>→</span></button>
-          <p class="signin-note">Guests can browse the full activity list, use the map, and read the Thailand Guide.</p>
-        </section>
+  return \`
+    <section class="onboarding-page auth-page">
+      <div class="auth-visual">
+        <a class="onboarding-brand" href="#/welcome" aria-label="WellDay welcome"><span class="brand-mark"><span></span><span></span><span></span></span><span>WellDay</span></a>
       </div>
-      <div class="consent-strip"><span class="consent-icon">✳</span><div><strong>Your privacy comes first.</strong><p>This demo uses a local sample profile only. It does not collect credentials, health records, or device data.</p></div><span class="coming-soon">NO BACKEND</span></div>
-    </section>`;
+      <div class="auth-content">
+        <div class="form-step">YOUR WELLDAY <span>02 / 04</span></div>
+        <h1>Welcome back.</h1>
+        <p class="form-intro">Sign in to build your personal WellDay journey.</p>
+        <div class="auth-tabs" role="tablist" aria-label="Demo account options">
+          <button class="auth-tab is-active" type="button" role="tab" aria-selected="true" data-auth-mode="signin">Sign in</button>
+          <button class="auth-tab" type="button" role="tab" aria-selected="false" data-auth-mode="signup">Create account</button>
+        </div>
+        <div class="auth-panel" data-auth-panel="signin" role="tabpanel">
+          <div class="demo-account-card"><span class="demo-account-avatar">A</span><span><strong>Alex Morgan</strong><small>Sample WellDay profile</small></span><span class="demo-check">✓</span></div>
+          <button class="primary-button auth-submit" type="button" data-demo-sign-in>Continue as Alex <span>→</span></button>
+        </div>
+        <form class="auth-panel" data-auth-panel="signup" role="tabpanel" hidden data-demo-sign-up>
+          <label class="display-name-field">What should we call you?<input name="displayName" type="text" maxlength="32" placeholder="Enter a display name" autocomplete="off" required /></label>
+          <button class="primary-button auth-submit" type="submit">Create a demo profile <span>→</span></button>
+        </form>
+        <div class="auth-demo-note"><span>✳</span><p>Demo sign-in only. No email or password is requested, and nothing is sent to a server.</p></div>
+        <div class="guest-divider"><span>OR</span></div>
+        <button type="button" class="guest-button" data-continue-guest>Continue as a guest <span>→</span></button>
+        <p class="signin-note">Guests can browse all activities, use the map, and read the Thailand Guide.</p>
+      </div>
+    </section>\`;
+}
+
+function renderHealthProfilePage({ user, healthProfile }) {
+  const esc = (value) => escapeHtml(String(value ?? ''));
+  const genderOptions = [['female','Female'],['male','Male'],['nonbinary','Non-binary'],['prefer-not-to-say','Prefer not to say']];
+  return \`
+    <section class="onboarding-page health-intake-page">
+      <div class="health-intake-hero"><a class="onboarding-brand" href="#/explore" aria-label="WellDay"><span class="brand-mark"><span></span><span></span><span></span></span><span>WellDay</span></a><span class="health-step">YOUR WELLNESS PROFILE · 03 / 04</span></div>
+      <div class="health-intake-content">
+        <div class="form-step">A FEW DETAILS <span>03 / 04</span></div>
+        <h1>Let’s make this personal.</h1>
+        <p class="form-intro">Share a little about yourself to help shape relevant activity suggestions.</p>
+        <form class="health-profile-form" data-health-profile-form>
+          <div class="health-profile-grid">
+            <label>Age<input name="age" type="number" min="1" max="120" step="1" inputmode="numeric" value="\${esc(healthProfile?.age)}" placeholder="e.g. 32" required /></label>
+            <label>Gender<select name="gender" required><option value="">Choose one</option>\${genderOptions.map(([value,label])=>\`<option value="\${value}" \${healthProfile?.gender===value?'selected':''}>\${label}</option>\`).join('')}</select></label>
+            <label>Height <span class="field-unit">cm</span><input name="heightCm" type="number" min="50" max="260" step="0.1" inputmode="decimal" value="\${esc(healthProfile?.heightCm)}" placeholder="e.g. 168" required /></label>
+            <label>Weight <span class="field-unit">kg</span><input name="weightKg" type="number" min="10" max="350" step="0.1" inputmode="decimal" value="\${esc(healthProfile?.weightKg)}" placeholder="e.g. 62" required /></label>
+          </div>
+          <label class="health-history-field">Health conditions or history to keep in mind <span>Optional</span><textarea name="healthHistory" rows="3" maxlength="600" placeholder="Only share what you’re comfortable including.">\${esc(healthProfile?.healthHistory)}</textarea><small>This is for activity context only, not diagnosis or treatment.</small></label>
+          <label class="health-local-consent"><input type="checkbox" name="localConsent" required \${healthProfile?.savedLocally?'checked':''} /><span><strong>Save my profile on this device.</strong><small>Your details stay in this browser and are not uploaded.</small></span></label>
+          <button class="primary-button auth-submit" type="submit">\${healthProfile?'Save health details':'Save & continue'} <span>→</span></button>
+        </form>
+        <p class="health-privacy-note">You can update these details later. Choosing guest mode skips this step.</p>
+      </div>
+    </section>\`;
 }
 
 function escapeHtml(value) {
