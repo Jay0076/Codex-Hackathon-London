@@ -14,7 +14,7 @@ export function renderExplorePage({ preferences, user, healthProfile, state }) {
 
   return `
     <section class="page-wrap explore-page">
-      <div class="mobile-kicker"><span class="kicker-spark">✳</span> WELLNESS, YOUR WAY</div>
+      <div class="mobile-kicker">WELLNESS, YOUR WAY</div>
       <div class="hero-row">
         <div>
           <div class="eyebrow"><span class="eyebrow-line"></span>THOUGHTFUL THINGS TO DO IN THAILAND</div>
