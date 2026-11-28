@@ -263,3 +263,15 @@ function bindPreferenceActions(root) {
   });
 }
 
+const QUEST_KEY = 'wellday-14-day-quest-v1';
+document.addEventListener('click', (event) => {
+  const trigger = event.target.closest('[data-quest-day]');
+  if (!trigger) return;
+  const day = Number(trigger.dataset.questDay);
+  if (!Number.isInteger(day)) return;
+  const saved = JSON.parse(localStorage.getItem(QUEST_KEY) || '{"completed":[]}');
+  const completed = new Set(saved.completed || []);
+  completed.add(day);
+  localStorage.setItem(QUEST_KEY, JSON.stringify({ completed: [...completed] }));
+  renderApp(document.querySelector('#app'));
+});
