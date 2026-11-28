@@ -37,4 +37,3 @@ export function renderShell({ route, content, user, healthProfile }) {
       <footer class="site-footer"><span>WELLNESS, YOUR WAY</span><span class="footer-dot"></span><span>DEMO CONTENT · LOCAL DETAILS TO BE VERIFIED</span></footer>
     </div>`;
 }
-
