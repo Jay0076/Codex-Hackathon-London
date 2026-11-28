@@ -32,7 +32,12 @@ export function normalizeCatalogueActivity(record) {
 export function combineExploreActivities(records = []) {
   if (!Array.isArray(records)) throw new Error('Invalid activity catalogue');
   const catalogue = records.filter(record => record?.city === 'Bangkok').map(normalizeCatalogueActivity);
-  const time = value => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Bangkok' }).format(new Date(value));
+  const time = value => {
+    if (!value) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Bangkok' }).format(date);
+  };
   const examples = demoActivities.map(activity => ({ ...activity, sourceKind: 'example', source: 'WellDay demo', timeZone: 'Asia/Bangkok', startDate: activityStartDate(activity), endDate: activityEndDate(activity), startTime: time(activity.startsAt), endTime: time(activity.endsAt), canRegister: true }));
   const combined = [...catalogue, ...examples];
   if (new Set(combined.map(activity => activity.id)).size !== combined.length) throw new Error('Activity IDs must stay unique');
