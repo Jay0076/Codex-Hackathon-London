@@ -9,7 +9,7 @@ const DAYS = [
   ['Daily', 'Water rhythm', 'Track three mindful water breaks.', 10, '◌'],
   ['Move', 'Stretch & reset', 'Try a five-minute mobility reset.', 15, '⌁'],
   ['Nourish', 'Mindful meal', 'Add a colourful fruit or vegetable.', 15, '◒'],
-  ['Sleep', 'Sleep wind-down', 'Set a calm bedtime reminder.', 15, '☾'],
+  ['Reset', 'Evening reset', 'Take five calm minutes to stretch, breathe, or unplug.', 15, '◒'],
   ['Health check', 'Week-one health checkpoint', 'Save your body measurements for this week.', 20, '♡'],
   ['Plan', 'Choose your next move', 'Pick a movement activity you enjoy.', 20, '✦'],
   ['Discover', 'Partner class discovery', 'Save one nearby class or event.', 20, '⌕'],
