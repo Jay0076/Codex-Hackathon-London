@@ -1,5 +1,7 @@
 # Thailand Wellness Activities Demo
 
+**Live demo:** [WellDay on Render](https://picca-qqy8.onrender.com/)
+
 ## English
 
 An English-language, front-end-only foundation for a Thailand health and wellness activity discovery demo. The current activity and guide content is fictional placeholder content; Thai-speaking teammates should replace and verify local details.
@@ -33,6 +35,8 @@ Then open <http://localhost:4173>.
 - Registration and organizer-confirmed attendance should remain separate states when feature work is added.
 
 ## 中文
+
+**线上演示：** [WellDay on Render](https://picca-qqy8.onrender.com/)
 
 这是一个英文界面的泰国健康活动发现 Demo 前端基础框架。当前活动和指南内容均为虚构占位数据；请由泰国队友替换并核验本地信息。
 
