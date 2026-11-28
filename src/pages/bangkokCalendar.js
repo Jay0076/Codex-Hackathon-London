@@ -23,14 +23,13 @@ class BangkokCalendar extends HTMLElement {
     }
   }
 }
-function renderCalendar(host, all) {
+export function renderCalendar(host, all) {
   const $=id=>host.querySelector("#" + id);
   let day=new Date(),list=true;
   function element(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
   const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-  const medical = 'Medical & Healthcare';
-  const packageCategories = new Set([medical, 'Fitness']);
-    const baht = new Intl.NumberFormat('en-GB', {style:'currency', currency:'THB', currencyDisplay:'narrowSymbol', maximumFractionDigits:0});
+  const listOnly = new Set(['Medical & Healthcare', 'Spa & Therapies']);
+  const baht = new Intl.NumberFormat('en-GB', {style:'currency', currency:'THB', currencyDisplay:'narrowSymbol', maximumFractionDigits:0});
   function activityPhoto(activity) {
     if (!activity.posterUrl) return document.createDocumentFragment();
     const image = document.createElement('img');
@@ -64,39 +63,47 @@ function renderCalendar(host, all) {
     if (activity.format !== 'Appointment') row.append(createGuestButton(activity));
     return row;
   }
+  function focusUpcoming() {
+    const today = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Bangkok'}).format(new Date());
+    const dated = explore(all, {category: $('category').value, sort: 'soon'})
+      .filter(a => !listOnly.has(a.category) && a.startDate);
+    const upcoming = dated.find(a => (a.endDate || a.startDate) >= today);
+    const date = upcoming && upcoming.startDate > today ? upcoming.startDate : today;
+    day = new Date(date + 'T12:00:00');
+  }
   function render(){
-   const category=$('category').value, rows=explore(all,{category,sort:'soon'}),opts={category,date:iso(day)};
-   const descriptions = {
-   'Medical & Healthcare': 'Hospital packages, health screenings, medical check-ups and specialist consultations.',
-   Fitness: 'Gym memberships, personal training, yoga, Pilates and fitness classes.'
- };
- const info = [descriptions[category], rows.length === 0 ? 'No Bangkok listings in this category yet.' : ''].filter(Boolean).join(' ');
- $('categoryInfo').textContent = info;
- $('categoryInfo').hidden = !info;
- const appointmentsOnly = category && rows.length > 0 && rows.every(a => a.format === 'Appointment');
- const packages = packageCategories.has(category) || appointmentsOnly;
-   $('packageHeading').textContent = category === 'Fitness' ? 'Fitness classes and packages' : category === 'Medical & Healthcare' ? 'Medical & Healthcare packages' : category + ' appointments';
-   $('packageHeading').hidden = !packages;
-   $('catalog').classList.toggle('packages', packages);
-   $('calendarBtn').disabled = packages;
-   if (packages) {
-     $('calendar').hidden = true;
-     $('catalog').hidden = false;
-     $('calendarBtn').className = '';
-     $('listBtn').className = 'active';
-     $('catalog').replaceChildren(...rows.map(card));
-     return;
-   }
-   $('calendar').hidden=list;$('catalog').hidden=!list;$('calendarBtn').className=list?'':'active';$('listBtn').className=list?'active':'';
-   $('catalog').replaceChildren(...rows.map(card));$('month').textContent=day.toLocaleString('en-GB',{month:'long',year:'numeric'});
-   const grid=$('grid');grid.replaceChildren(...['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>element('div',d,'weekday')));
+    const category = $('category').value;
+    const rows = explore(all, {category, sort: 'soon'});
+    const onlyList = listOnly.has(category);
+    const showList = onlyList || list;
+    const calendarRows = rows.filter(a => !listOnly.has(a.category));
+    const catalogRows = showList ? rows : calendarRows.filter(a => !a.startDate);
+    const descriptions = {
+      'Medical & Healthcare': 'Hospital packages, health screenings, medical check-ups and specialist consultations.',
+      Fitness: 'Gym memberships, personal training, yoga, Pilates and fitness classes.'
+    };
+    $('categoryInfo').textContent = descriptions[category] || '';
+    $('categoryInfo').hidden = !descriptions[category];
+    $('calendarBtn').hidden = onlyList;
+    $('calendarBtn').className = showList ? '' : 'active';
+    $('listBtn').className = showList ? 'active' : '';
+    $('calendar').hidden = showList;
+    $('catalog').hidden = !catalogRows.length;
+    $('catalog').classList.toggle('packages', onlyList || category === 'Fitness');
+    $('catalog').replaceChildren(...catalogRows.map(card));
+    const heading = showList ? (onlyList ? category : '') : 'By appointment or without a confirmed date';
+    $('packageHeading').textContent = heading;
+    $('packageHeading').hidden = !heading || !catalogRows.length;
+    if (showList) return;
+    $('month').textContent = day.toLocaleString('en-GB', {month:'long', year:'numeric'});
+    const grid=$('grid');grid.replaceChildren(...['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>element('div',d,'weekday')));
    const y=day.getFullYear(),m=day.getMonth(),offset=(new Date(y,m,1).getDay()+6)%7;
    for(let i=0;i<offset;i++)grid.append(element('div','','blank'));
-   for(let i=1;i<=new Date(y,m+1,0).getDate();i++){const d=new Date(y,m,i),events=explore(rows,{date:iso(d)}),b=element('button',String(i),'day'+(i===day.getDate()?' chosen':''));if(events.length)b.append(element('span',events[0].title,'chip'));if(events.length>1)b.append(element('small','+'+(events.length-1)));b.onclick=()=>{day=d;render()};grid.append(b)}
-   const selected=explore(all,{...opts,sort:'soon'});$('dateLabel').textContent=day.toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'long'});$('count').textContent=selected.length+' scheduled '+(selected.length===1?'activity':'activities');$('agenda').replaceChildren(...selected.map(card));
+   for(let i=1;i<=new Date(y,m+1,0).getDate();i++){const d=new Date(y,m,i),events=explore(calendarRows,{date:iso(d)}),b=element('button',String(i),'day'+(i===day.getDate()?' chosen':''));if(events.length)b.append(element('span',events[0].title,'chip'));if(events.length>1)b.append(element('small','+'+(events.length-1)));b.onclick=()=>{day=d;render()};grid.append(b)}
+   const selected=explore(calendarRows,{date:iso(day),sort:'soon'});$('dateLabel').textContent=day.toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'long'});$('count').textContent=selected.length+' scheduled '+(selected.length===1?'activity':'activities');$('agenda').replaceChildren(...selected.map(card));
   }
   for(const c of ['Mental Health','Medical & Healthcare','Wellness Events','Spa & Therapies','Fitness','Health events & Seminars'])$('category').add(new Option(c,c));
-  $('category').onchange=()=>{list=true;render()};$('calendarBtn').onclick=()=>{list=false;render()};$('listBtn').onclick=()=>{list=true;render()};
+  $('category').onchange=()=>{focusUpcoming();render()};$('calendarBtn').onclick=()=>{list=false;focusUpcoming();render()};$('listBtn').onclick=()=>{list=true;render()};
   for(const [id,n] of [['prev',-1],['next',1]])$(id).onclick=()=>{day=new Date(day.getFullYear(),day.getMonth()+n,1);render()};render();
 }
 customElements.define('bangkok-calendar', BangkokCalendar);
