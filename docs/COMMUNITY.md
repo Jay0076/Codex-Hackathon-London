@@ -22,7 +22,7 @@ Requires Node.js 22.7 or newer, without any packages. Open <http://127.0.0.1:417
 4. Choose **Create a post**. Add a title, text, up to six media attachments, and an optional activity. Photos can be JPG, PNG, or WebP up to 5 MB each. A post can include one MP4/WebM video up to 20 MB alongside photos; total attachments must stay under 30 MB.
 5. Publish and refresh. Text, photos, videos, likes, and comments remain available on this device. A video badge opens a real playable video, not an animated placeholder.
 6. In **Explore**, open an activity using its cover, title, or **See who’s going**. Browse registered guests, open a profile, and choose **Message**. The header message icon opens conversations.
-7. **You / Personalise** retains the team's preference form. Choose **Your community profile** underneath it to see your own posts and demo registrations.
+7. **You** retains the team's latest guest/demo-sign-in and preference flow. Community browsing and posting do not require that optional demo sign-in. Choose **Your community profile** underneath the page to see your own posts and registrations.
 
 ### Event-team handoff
 
@@ -81,6 +81,6 @@ State checks cover search combinations, media validation, safe rendering, additi
 - 上传媒体保存在当前浏览器的 IndexedDB；帖子、互动、报名和演示私信的文字数据保存在 localStorage。刷新后保留，但不会同步给其他用户。
 - 升级样例内容时保留用户已有帖子、评论、点赞和报名。演示私信不会真实送达，也不会自动编造回复。
 - 活动数据继续由队友负责。队友在渲染前调用上面的 `setCommunityActivities(events)`，并从活动卡片或详情链接到 `#/activity/<活动ID>`，即可显示对应报名名单；新活动不会冒用其他活动的演示报名者。
-- 个人偏好页仍由队友的新 UI 提供；下方 **Your community profile** 可进入社区个人主页。
+- **You** 页保留队友最新的游客／演示登录与偏好流程；社区浏览和发帖无需使用这个可选的演示登录。页面下方 **Your community profile** 可进入社区个人主页。
 - 摄影封面和短视频共约 2.1 MB，均为说明性素材，来源与摄影师见 `assets/community/credits.json`。样例帖子、人物和互动数字均属演示内容。
 - 本地综合预览保留 Health & AI；若合并其严格静态服务器，需要按上文放行固定的社区媒体目录和 MIME 类型。社区分支不包含健康后端或密钥。

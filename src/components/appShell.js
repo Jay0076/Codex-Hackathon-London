@@ -1,4 +1,4 @@
-import { icon } from './communityUI.js';
+import { icon, escapeHTML as escapeHtml } from './communityUI.js';
 
 const navigation = [
   { id: 'explore', label: 'Explore', icon: '⌕' },
@@ -8,7 +8,7 @@ const navigation = [
   { id: 'profile', label: 'You', icon: '○' },
 ];
 
-export function renderShell({ route, content }) {
+export function renderShell({ route, content, user }) {
   const activeRoute = ['post', 'activity', 'member'].includes(route) ? 'community' : route;
   return `
     <div class="app-frame">
@@ -26,8 +26,8 @@ export function renderShell({ route, content }) {
         </nav>
         <div class="shell-actions">
         <a class="header-messages ${route === 'messages' ? 'active' : ''}" href="#/messages" aria-label="Messages" title="Messages">${icon('comment')}</a>
-        <a class="profile-link ${route === 'profile' ? 'active' : ''}" href="#/profile" data-route="profile">
-          <span class="avatar">✳</span><span>Personalise</span><span class="chevron">↗</span>
+        <a class="profile-link ${route === 'profile' ? 'active' : ''}" href="#/profile" data-route="profile" aria-label="Profile and preferences" title="Profile and preferences">
+          <span class="avatar">${user ? escapeHtml(user.displayName.slice(0, 1).toUpperCase()) : '✳'}</span><span>${user ? escapeHtml(user.displayName) : 'Sign in'}</span><span class="chevron">↗</span>
         </a>
         </div>
       </header>

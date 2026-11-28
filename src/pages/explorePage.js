@@ -5,7 +5,7 @@ import { renderMapPanel } from '../components/mapPanel.js';
 
 const categories = ['All', 'Movement', 'Mindfulness', 'Food', 'Wellness'];
 
-export function renderExplorePage({ preferences, state }) {
+export function renderExplorePage({ preferences, user, state }) {
   const activities = getVisibleActivities(preferences, state);
   const hasPreferences = Boolean(preferences?.interests?.length);
   const activeFilters = Object.entries(state.filters).filter(([key, value]) => !['radius', 'area'].includes(key) && value !== 'any').length;
@@ -25,8 +25,8 @@ export function renderExplorePage({ preferences, state }) {
 
       <a class="personalise-banner ${hasPreferences ? 'has-preferences' : ''}" href="#/profile" data-route="profile">
         <span class="personalise-icon">${hasPreferences ? '✓' : '✳'}</span>
-        <span class="personalise-copy"><strong>${hasPreferences ? 'Your picks are personalised' : 'A little more you, a little less scrolling'}</strong><small>${hasPreferences ? `${preferences.interests.length} interests saved on this device` : 'Choose a few interests for tailored activity picks'}</small></span>
-        <span class="personalise-arrow">${hasPreferences ? 'Edit' : 'Set my picks'} <b>→</b></span>
+        <span class="personalise-copy"><strong>${hasPreferences ? 'Your picks are personalised' : user ? 'Make your picks more personal' : 'Find activities picked for you'}</strong><small>${hasPreferences ? `${preferences.interests.length} interests saved on this device` : user ? 'Choose a few interests to shape your recommendations' : 'Try a demo sign-in, or keep exploring as a guest'}</small></span>
+        <span class="personalise-arrow">${hasPreferences ? 'Edit' : user ? 'Choose interests' : 'Sign in'} <b>→</b></span>
       </a>
 
       <div class="explore-controls">

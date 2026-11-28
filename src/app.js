@@ -6,6 +6,7 @@ import { renderProfilePage } from './pages/profilePage.js';
 import { renderCommunityPage, renderPostPage, renderActivityCommunityPage, renderMemberPage, renderMessagesPage, bindCommunityActions } from './pages/communityPage.js';
 
 const PREFERENCES_KEY = 'wellness-demo-preferences';
+const DEMO_USER_KEY = 'wellday-demo-user';
 const exploreState = {
   view: 'list',
   category: 'All',
@@ -15,10 +16,10 @@ const exploreState = {
 };
 
 const pages = {
-  explore: ({ preferences }) => renderExplorePage({ preferences, state: exploreState }),
+  explore: ({ preferences, user }) => renderExplorePage({ preferences, user, state: exploreState }),
   guide: () => renderGuidePage(),
   challenge: () => renderChallengePage(),
-  profile: ({ preferences }) => renderProfilePage({ preferences }) + '<div class="community-profile-entry"><a href="#/member/you">Your community profile <span aria-hidden="true">→</span></a></div>',
+  profile: ({ preferences, user }) => renderProfilePage({ preferences, user }) + '<div class="community-profile-entry"><a href="#/member/you">Your community profile <span aria-hidden="true">→</span></a></div>',
   community: () => renderCommunityPage(),
   post: ({ id }) => renderPostPage(id),
   activity: ({ id }) => renderActivityCommunityPage(id),
@@ -34,12 +35,22 @@ export function renderApp(root) {
   const route = Object.hasOwn(pages, requestedRoute) ? requestedRoute : 'explore';
   let id;
   try { id = encodedId ? decodeURIComponent(encodedId) : undefined; } catch { id = undefined; }
-  const preferences = readPreferences();
-  root.innerHTML = renderShell({ route, content: pages[route]({ preferences, id }) });
+  const user = readDemoUser();
+  const preferences = user ? readPreferences() : null;
+  root.innerHTML = renderShell({ route, user, content: pages[route]({ preferences, user, id }) });
   bindPageActions(root, route);
   root.querySelector('[data-skip-main]')?.addEventListener('click', (event) => { event.preventDefault(); root.querySelector('main')?.focus(); });
   const disposeCommunity = bindCommunityActions(root, () => renderApp(root));
   disposePage = disposeCommunity;
+}
+
+function readDemoUser() {
+  try {
+    const user = JSON.parse(localStorage.getItem(DEMO_USER_KEY) || 'null');
+    return user && typeof user.displayName === 'string' ? user : null;
+  } catch {
+    return null;
+  }
 }
 
 function readPreferences() {
@@ -52,7 +63,37 @@ function readPreferences() {
 
 function bindPageActions(root, route) {
   if (route === 'explore') bindExploreActions(root);
-  if (route === 'profile') bindPreferenceActions(root);
+  if (route === 'profile') { bindDemoAuthActions(root); bindPreferenceActions(root); }
+}
+
+function bindDemoAuthActions(root) {
+  root.querySelectorAll('[data-auth-mode]').forEach((button) => {
+    button.addEventListener('click', () => {
+      root.querySelectorAll('[data-auth-mode]').forEach((item) => {
+        item.classList.toggle('is-active', item === button);
+        item.setAttribute('aria-selected', item === button ? 'true' : 'false');
+      });
+      root.querySelectorAll('[data-auth-panel]').forEach((panel) => { panel.hidden = panel.dataset.authPanel !== button.dataset.authMode; });
+    });
+  });
+  root.querySelector('[data-demo-sign-in]')?.addEventListener('click', () => {
+    localStorage.setItem(DEMO_USER_KEY, JSON.stringify({ displayName: 'Alex', mode: 'demo' }));
+    renderApp(root);
+  });
+  root.querySelector('[data-demo-sign-up]')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const displayName = new FormData(event.currentTarget).get('displayName').trim().slice(0, 32) || 'WellDay member';
+    localStorage.setItem(DEMO_USER_KEY, JSON.stringify({ displayName, mode: 'demo' }));
+    renderApp(root);
+  });
+  root.querySelector('[data-continue-guest]')?.addEventListener('click', () => {
+    window.location.hash = '/explore';
+  });
+  root.querySelector('[data-sign-out]')?.addEventListener('click', () => {
+    localStorage.removeItem(DEMO_USER_KEY);
+    localStorage.removeItem(PREFERENCES_KEY);
+    window.location.hash = '/explore';
+  });
 }
 
 function bindExploreActions(root) {
