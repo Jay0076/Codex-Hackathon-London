@@ -587,12 +587,12 @@
     "description": "Padel, sauna, ice bath, social networking",
     "startDate": "2026-11-29",
     "endDate": null,
-    "startTime": null,
+    "startTime": "17:00",
     "endTime": null,
     "timeZone": "Asia/Bangkok",
     "schedule": "dated",
     "city": "Bangkok",
-    "place": null,
+    "place": "Vita Padel Bangkok, Ekkamai",
     "coordinates": null,
     "pricingMode": "unknown",
     "priceTHB": null,
@@ -607,7 +607,8 @@
       "Social Wellness"
     ],
     "posterUrl": "https://images.lumacdn.com/uploads/v4/deaed467-5233-408e-97bd-2da14dd445e1.jpg",
-    "posterSource": "https://luma.com/sy9844k4"
+    "posterSource": "https://luma.com/sy9844k4",
+    "websiteUrl": "https://luma.com/sy9844k4"
   },
   {
     "id": "adherence-studio-x-rechill-wellness-social",
@@ -615,14 +616,14 @@
     "category": "Wellness Events",
     "source": "Luma",
     "description": "Group workout, sauna, cold plunge, live DJ",
-    "startDate": null,
+    "startDate": "2026-12-11",
     "endDate": null,
-    "startTime": null,
+    "startTime": "19:00",
     "endTime": null,
     "timeZone": "Asia/Bangkok",
-    "schedule": "Friday – exact date unverified",
+    "schedule": "dated",
     "city": "Bangkok",
-    "place": null,
+    "place": "Rechill Thonglor",
     "coordinates": null,
     "pricingMode": "unknown",
     "priceTHB": null,
@@ -635,7 +636,10 @@
     "popularity": null,
     "interestTags": [
       "Wellness Social"
-    ]
+    ],
+    "websiteUrl": "https://luma.com/3fhjg0xd",
+    "posterSource": "https://luma.com/3fhjg0xd",
+    "posterUrl": "https://images.lumacdn.com/uploads/56/18eda3fe-99b7-465c-878a-f80bd224fc59.jpg"
   },
   {
     "id": "adherence-studio-x-lucky-girls-club-the-morning-after",
@@ -643,14 +647,14 @@
     "category": "Wellness Events",
     "source": "Luma",
     "description": "Pilates, sauna, ice bath, social gathering",
-    "startDate": null,
+    "startDate": "2026-12-13",
     "endDate": null,
-    "startTime": null,
+    "startTime": "10:00",
     "endTime": null,
     "timeZone": "Asia/Bangkok",
-    "schedule": "Date unverified",
+    "schedule": "dated",
     "city": "Bangkok",
-    "place": null,
+    "place": "Decode Wellness",
     "coordinates": null,
     "pricingMode": "unknown",
     "priceTHB": null,
@@ -665,7 +669,8 @@
       "Wellness Club"
     ],
     "posterUrl": "https://images.lumacdn.com/uploads/ht/00d66478-ee43-4a98-8efd-6d534a04989b.png",
-    "posterSource": "https://luma.com/rhvy4ag8"
+    "posterSource": "https://luma.com/rhvy4ag8",
+    "websiteUrl": "https://luma.com/rhvy4ag8"
   },
   {
     "id": "general-health-check-up",
