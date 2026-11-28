@@ -19,10 +19,11 @@ export function renderExplorePage({ preferences, user, state }) {
           <div class="eyebrow"><span class="eyebrow-line"></span>THOUGHTFUL THINGS TO DO IN THAILAND</div>
           <h1>Find your next<br /><em>good day.</em></h1>
           <p class="hero-copy">Movement, mindful moments, nourishing food and local wellness experiences — all in one place.</p>
-          <a class="category-chip" href="/calendar.html">Bangkok activity calendar →</a>
         </div>
         <div class="hero-side-note"><span class="sun-mark">✳</span><span>Made for curious<br />locals & travellers</span></div>
       </div>
+
+      <iframe title="Bangkok activity calendar and list" src="/calendar.html" style="display:block;width:100%;height:clamp(560px,80vh,840px);border:0;border-radius:16px;margin:20px 0"></iframe>
 
       <a class="personalise-banner ${hasPreferences ? 'has-preferences' : ''}" href="#/profile" data-route="profile">
         <span class="personalise-icon">${hasPreferences ? '✓' : '✳'}</span>
