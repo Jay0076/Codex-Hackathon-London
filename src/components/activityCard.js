@@ -1,5 +1,5 @@
-import { getCommunityState } from '../data/communityStore.js';
-import { icon, escapeHTML as esc } from './communityUI.js';
+import { escapeHTML as esc } from './communityUI.js';
+import { activityGuestButton } from './activityGuests.js';
 
 const categoryIcons = {
   Movement: '↗',
@@ -29,7 +29,7 @@ export function renderActivityCard(activity, index = 0, match = null) {
         <p>${esc(activity.description)}</p>
       ${match?.reason ? `<div class="recommendation-reason"><span>✳</span> ${esc(match.reason)}</div>` : ''}
         <div class="event-meta"><span class="meta-place">⌖ ${esc(activity.placeName)}</span><span class="event-price ${activity.pricingMode === 'free' ? 'free' : ''}">${esc(price)}</span></div>
-        <a class="activity-community-link" href="#/activity/${encodeURIComponent(activity.id)}">${icon('people')} ${(getCommunityState().registrations[activity.id] ?? []).length} registered · See who’s going ${icon('arrow')}</a>
+        ${activityGuestButton(activity)}
       </div>
     </article>`;
 }
