@@ -3,8 +3,8 @@ import { renderExplorePage } from './pages/explorePage.js';
 import { renderGuidePage } from './pages/guidePage.js';
 import { renderChallengePage } from './pages/challengePage.js';
 import { renderProfilePage } from './pages/profilePage.js';
-import { renderCommunityPage, renderPostPage, renderActivityCommunityPage, renderMemberPage, renderMessagesPage, bindCommunityActions } from './pages/communityPage.js';
-import { renderHealthPage, mountHealthPage } from './health/page.js';
+import { renderCommunityPage, renderPostPage, renderActivityCommunityPage, renderMemberPage, renderMessagesPage, bindCommunityActions } from './pages/communityPage.js';import { renderHealthPage, mountHealthPage } from './health/page.js';
+import { renderWellnessHubPage, mountWellnessHub } from './pages/wellnessHubPage.js';
 
 const PREFERENCES_KEY = 'wellness-demo-preferences';
 const DEMO_USER_KEY = 'wellday-demo-user';
@@ -25,8 +25,9 @@ const pages = {
   post: ({ id }) => renderPostPage(id),
   activity: ({ id }) => renderActivityCommunityPage(id),
   member: ({ id }) => renderMemberPage(id),
-  messages: ({ id }) => renderMessagesPage(id),
-  health: () => renderHealthPage(),
+  messages: ({ id }) => renderMessagesPage(id),  health: () => renderHealthPage(),
+  hub: () => renderWellnessHubPage(),
+  hub: () => renderWellnessHubPage(),
 };
 
 let disposePage;
@@ -45,7 +46,9 @@ export function renderApp(root) {
   root.querySelector('[data-skip-main]')?.addEventListener('click', (event) => { event.preventDefault(); root.querySelector('main')?.focus(); });
   disposePage = route === 'health'
     ? mountHealthPage(root)
-    : bindCommunityActions(root, () => renderApp(root));
+    : route === 'hub'
+      ? mountWellnessHub(root)
+      : bindCommunityActions(root, () => renderApp(root));
 }
 
 function readDemoUser() {
