@@ -1,13 +1,11 @@
 import { icon, escapeHTML as escapeHtml } from './communityUI.js';
 
-
 const navigation = [
   { id: 'explore', label: 'Explore', icon: icon('compass') },
   { id: 'challenge', label: 'Snack Challenge', icon: icon('route') },
   { id: 'community', label: 'Community', icon: icon('people') },
   { id: 'profile', label: 'You', icon: icon('user') },
 ];
-
 
 export function renderShell({ route, content, user, healthProfile }) {
   const activeRoute = ['post', 'activity', 'member'].includes(route) ? 'community' : route;
@@ -34,3 +32,8 @@ export function renderShell({ route, content, user, healthProfile }) {
           <span class="avatar">${user ? escapeHtml(user.displayName.slice(0, 1).toUpperCase()) : '✳'}</span><span>${user ? escapeHtml(user.displayName) : 'Sign in'}</span><span class="chevron">↗</span>
         </a>
         </div>
+      </header>
+      <main id="main-content" tabindex="-1">${content}</main>
+      <footer class="site-footer"><span>WELLNESS, YOUR WAY</span><span class="footer-dot"></span><span>DEMO CONTENT · LOCAL DETAILS TO BE VERIFIED</span></footer>
+    </div>`;
+}
