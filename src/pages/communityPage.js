@@ -1,6 +1,7 @@
 import { getCommunityActivities } from '../data/communityActivities.js';
 import { pastDemoActivities } from '../data/demoActivities.js';
 import { renderActivityOverview } from '../components/activityDetails.js';
+import { activityStartDate } from '../data/activitySchedule.js';
 import { searchCommunityPosts } from '../data/communitySearch.js';
 import { validateAttachments, saveAttachments, readAttachment, discardUnpublishedAttachments } from '../data/communityMedia.js';
 import { CURRENT_MEMBER, getMember, getCommunityState, getStorageNotice, publishPost, toggleLike, addComment, toggleRegistration, sendMessage } from '../data/communityStore.js';
@@ -35,9 +36,11 @@ export function renderPostCard(post) {
 }
 
 function renderActivityPeople(activity) {
+  const date = activityStartDate(activity);
+  const displayDate = date ? new Date(date + 'T12:00:00Z') : null;
   const ids = getCommunityState().registrations[activity.id] ?? [];
   return `<a class="community-event" href="#/activity/${encodeURIComponent(activity.id)}">
-    <div class="event-mini-date"><strong>${new Date(activity.startsAt).toLocaleDateString('en-GB', { day: 'numeric', timeZone: 'Asia/Bangkok' })}</strong><span>${new Date(activity.startsAt).toLocaleDateString('en-GB', { month: 'short', timeZone: 'Asia/Bangkok' })}</span></div>
+    <div class="event-mini-date"><strong>${displayDate ? displayDate.getUTCDate() : '—'}</strong><span>${displayDate ? displayDate.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }) : 'Flexible'}</span></div>
     <div class="community-event-info"><h3>${esc(activity.title)}</h3><span class="event-guests"><span class="avatar-stack">${ids.slice(0, 3).map((id) => avatar(getMember(id), 'avatar-tiny')).join('')}</span>${ids.length} registered</span></div>${icon('arrow')}
   </a>`;
 }
@@ -99,7 +102,7 @@ export function renderActivityCommunityPage(id) {
   const posts = getCommunityState().posts.filter((post) => post.activityId === id);
   return `<section class="page-wrap community-page activity-detail-page">${backLink('#/explore', 'Back to activities')}
     ${renderActivityOverview(activity, joined)}
-    ${activity.isPast ? '' : `<section class="guest-section"><div class="guest-section-heading"><h2>Who’s going <span class="count">${ids.length}</span></h2><span>Registered guests · attendance is not confirmed</span></div><div class="guest-grid">${ids.map((memberId) => { const member = getMember(memberId); return member ? `<article class="guest-card">${memberLink(member, 'avatar-large')}<p>${esc(member.bio)}</p><div class="interest-tags">${member.interests.map((interest) => `<span>${esc(interest)}</span>`).join('')}</div>${messageLink(member)}</article>` : ''; }).join('') || empty('Be the first to join', 'Add yourself to the demo guest list above.')}</div></section>`}
+    ${activity.isPast || activity.canRegister === false ? '' : `<section class="guest-section"><div class="guest-section-heading"><h2>Who’s going <span class="count">${ids.length}</span></h2><span>Registered guests · attendance is not confirmed</span></div><div class="guest-grid">${ids.map((memberId) => { const member = getMember(memberId); return member ? `<article class="guest-card">${memberLink(member, 'avatar-large')}<p>${esc(member.bio)}</p><div class="interest-tags">${member.interests.map((interest) => `<span>${esc(interest)}</span>`).join('')}</div>${messageLink(member)}</article>` : ''; }).join('') || empty('Be the first to join', 'Add yourself to the demo guest list above.')}</div></section>`}
     ${posts.length ? `<section class="activity-stories"><div class="guest-section-heading"><h2>From the community</h2></div><div class="post-grid">${posts.map(renderPostCard).join('')}</div></section>` : ''}
     <p class="community-status" data-community-status role="status"></p></section>`;
 }

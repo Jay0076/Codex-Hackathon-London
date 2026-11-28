@@ -1,33 +1,25 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fieldnotes · Wellness calendar</title>
-<link rel="stylesheet" href="./src/activityGuests.css">
-<style>
-*{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#213e34;font:15px "Helvetica Neue",Arial,sans-serif}header{background:#203f34;color:white;padding:18px 5%;display:flex;align-items:center;gap:13px;font:26px Georgia}header small{margin-left:auto;font:14px Arial;color:#dbe8ce}.brand{background:#d5eda4;color:#224333;padding:4px 9px;border-radius:50%;font:23px Georgia}main{max-width:1500px;margin:auto;padding:32px 5%}h1,h2,h3{font-family:Georgia;font-weight:normal;margin:0}h1{font-size:clamp(38px,4vw,60px);letter-spacing:-2px}p{color:#586c60}.toolbar,.month{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.toolbar{margin:22px 0}.tabs{border:1px solid #bdc9bc;border-radius:24px;padding:3px}button,select{font:inherit;color:inherit;cursor:pointer}button,select{background:transparent;border:1px solid #c8d0c6;border-radius:18px;padding:7px 13px}.tabs button{border:0}.active{background:#284d3c;color:white}.layout{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(235px,1fr);gap:22px}.panel{background:white;border:1px solid #d6dcd2;border-radius:14px;overflow:hidden}.month{padding:17px 20px}.month h2{margin-right:auto;font-size:29px}.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.weekday{text-align:center;background:#f3f5ef;padding:8px;font-size:11px;text-transform:uppercase;letter-spacing:1px}.day,.blank{min-height:72px;border:0;border-top:1px solid #e3e7df;border-right:1px solid #e3e7df;border-radius:0;padding:7px;text-align:left;display:flex;align-items:flex-start;flex-direction:column;gap:5px}.day:hover{background:#f3f7ea}.chosen{background:#eaf3dd;box-shadow:inset 0 0 0 2px #6a8457}.chip{font-size:10px;background:#e7eee4;border-radius:4px;padding:3px 4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.blank{background:#fafbf8}aside{padding:22px;background:#eef2e6!important;align-self:start}h3{font-size:21px;line-height:1.18}.card{padding:16px 0;border-top:1px solid #cdd6c5}.card small{display:block;margin-bottom:8px;letter-spacing:.5px;color:#566a53}.card p{font-size:13px;margin-bottom:0}#catalog{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}#catalog .card{padding:20px;background:white;border:1px solid #d6dcd2;border-radius:12px}[hidden]{display:none!important}@media(max-width:730px){.layout{grid-template-columns:1fr}main{padding:20px 3%}.day,.blank{min-height:56px;padding:4px}.chip{font-size:9px}}
-#catalog.packages{display:flex;flex-direction:column;gap:0;background:white;border:1px solid #d6dcd2;border-radius:14px;padding:0 20px}
-#catalog.packages .card{border:0;border-radius:0;border-bottom:1px solid #d6dcd2;display:grid;grid-template-columns:1fr auto;gap:5px 18px;padding:18px 0}
-#catalog.packages .card:last-child{border:0}.package-price{display:block;color:#274a37;margin-top:10px}
-.packages .package-price{grid-column:2;grid-row:1/3;align-self:center}.packages .card p{margin:0}
-@media(max-width:600px){#catalog.packages .card{display:block}}
-.package-price a{display:block;margin-top:4px;color:#315943;font-size:13px;font-weight:normal;text-underline-offset:3px}
-.activity-photo{width:100%;height:180px;object-fit:contain;display:block;border-radius:8px;margin-bottom:12px}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f5f0" />
+    <meta name="description" content="Discover health and wellness experiences in Thailand." />
+    <title>WellDay — Activity calendar</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <link rel="stylesheet" href="/src/community.css" />
+    <link rel="stylesheet" href="/src/activityGuests.css" />
+    <link rel="stylesheet" href="/src/activityDetails.css" />
+    <link rel="stylesheet" href="/src/explore.css" />
+    <link rel="stylesheet" href="/src/health/styles.css" />
+    <link rel="stylesheet" href="/src/greengenie.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
 
-#catalog.packages .activity-photo{grid-column:1;grid-row:1/4;width:100%;height:92px;margin:0}
-
-@media(max-width:600px){#catalog.packages .activity-photo{height:140px;margin-bottom:12px}}
-
-.card .activity-content{display:block;color:inherit;text-decoration:none}
-.card .activity-content:focus-visible{outline:3px solid #315943;outline-offset:4px}
-.card a.activity-content h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
-#catalog.packages .card{display:block}
-#catalog.packages .activity-content{display:grid;grid-template-columns:minmax(100px,150px) 1fr;gap:6px 18px;align-content:start}
-#catalog.packages .activity-content .activity-photo{grid-column:1;grid-row:1 / span 3;height:100px}
-#catalog.packages .activity-content > :not(img){grid-column:2}
-@media(max-width:480px){#catalog.packages .activity-content{display:block}#catalog.packages .activity-content .activity-photo{height:145px;margin-bottom:10px}}
-</style><header><span class="brand">✳</span> Fieldnotes <small>Wellness discovery</small></header><main><h2>Bangkok activity calendar</h2><p>Browse wellness events, classes and seminars in Thailand.</p><div class="toolbar"><div class="tabs"><button id="calendarBtn">Calendar</button><button id="listBtn">All activities</button></div><select id="category" aria-label="Filter by category"><option value="">All categories</option></select></div><p id="categoryInfo" aria-live="polite" hidden></p><div class="layout" id="calendar"><section class="panel"><div class="month"><h2 id="month"></h2><button id="prev" aria-label="Previous month">‹</button><button id="next" aria-label="Next month">›</button></div><div class="grid" id="grid"></div></section><aside class="panel"><h2 id="dateLabel"></h2><p id="count"></p><div id="agenda"></div></aside></div><h2 id="packageHeading" hidden style="margin-bottom:14px">Medical &amp; Healthcare packages</h2><section id="catalog" hidden></section></main>
-<script type="module">
-import {renderCalendar} from './src/pages/bangkokCalendar.js';
-import {mountActivityGuests} from './src/components/activityGuests.js';
-const catalogue = await (await fetch('./data/activities.json')).json();
-const activities = catalogue.filter(activity => activity.city === 'Bangkok');
-mountActivityGuests(activities);
-renderCalendar(document.querySelector('main'), activities);
-</script></html>
