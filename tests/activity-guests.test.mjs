@@ -59,7 +59,8 @@ test('Explore card keeps main detail links and text escaping with one guest-list
   assert.equal((markup.match(/href="#\/activity\/event%2F%22unsafe"/g) ?? []).length, 2, 'Image and title still open the main activity detail page');
   assert.equal((markup.match(/data-view-guests=/g) ?? []).length, 1, 'Only one guest-list entry is rendered');
   assert.ok(!markup.includes('activity-community-link'), 'The previous guest link is replaced, not duplicated');
-  for (const unsafe of ['<img', '<script>', '<b>Place</b>', '<svg']) assert.ok(!markup.includes(unsafe), unsafe);
+  for (const unsafe of ['<img src=x', '<script>', '<b>Place</b>', '<svg']) assert.ok(!markup.includes(unsafe), unsafe);
+  assert.match(markup, /src="\/assets\/community\/yoga\.webp"/, 'The real cover image remains while injected markup is escaped');
   assert.match(markup, /&lt;script&gt;bad\(\)&lt;\/script&gt;/);
   assert.match(markup, /aria-haspopup="dialog"/);
 });

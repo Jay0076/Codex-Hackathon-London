@@ -5,6 +5,8 @@ import { renderChallengePage } from './pages/challengePage.js';
 import { renderProfilePage } from './pages/profilePage.js';
 import { renderCommunityPage, renderPostPage, renderActivityCommunityPage, renderMemberPage, renderMessagesPage, bindCommunityActions } from './pages/communityPage.js';
 import { renderHealthPage, mountHealthPage } from './health/page.js';
+import { renderOrganizerPage } from './pages/organizerPage.js';
+import { bindOrganizerActions } from './components/organizerUI.js';
 
 const PREFERENCES_KEY = 'wellness-demo-preferences';
 const DEMO_USER_KEY = 'wellday-demo-user';
@@ -27,6 +29,7 @@ const pages = {
   member: ({ id }) => renderMemberPage(id),
   messages: ({ id }) => renderMessagesPage(id),
   health: () => renderHealthPage(),
+  organizer: ({ id }) => renderOrganizerPage(id),
 };
 
 let disposePage;
@@ -43,9 +46,9 @@ export function renderApp(root) {
   root.innerHTML = renderShell({ route, user, content: pages[route]({ preferences, user, id }) });
   bindPageActions(root, route);
   root.querySelector('[data-skip-main]')?.addEventListener('click', (event) => { event.preventDefault(); root.querySelector('main')?.focus(); });
-  disposePage = route === 'health'
-    ? mountHealthPage(root)
-    : bindCommunityActions(root, () => renderApp(root));
+  const disposeContent = route === 'health' ? mountHealthPage(root) : bindCommunityActions(root, () => renderApp(root));
+  const disposeOrganizer = bindOrganizerActions(root);
+  disposePage = () => { disposeContent(); disposeOrganizer(); };
 }
 
 function readDemoUser() {

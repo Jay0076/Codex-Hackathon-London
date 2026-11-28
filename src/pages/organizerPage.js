@@ -1,0 +1,20 @@
+import { getDemoOrganizer, organizerPhoto } from '../data/demoOrganizers.js';
+import { demoActivities, pastDemoActivities } from '../data/demoActivities.js';
+import { escapeHTML as esc, icon } from '../components/communityUI.js';
+import { activityDate, activityPhoto, activityHref } from '../components/activityPresentation.js';
+import { renderOrganizerContact } from '../components/organizerUI.js';
+
+export function renderOrganizerPage(id) {
+  const organizer = getDemoOrganizer(id);
+  if (!organizer) return '<section class="page-wrap community-page"><a class="community-back" href="#/explore">← Back to activities</a><h1>Organizer not found</h1><p>Explore another fictional activity to meet its host.</p></section>';
+  const upcoming = demoActivities.filter((activity) => activity.organizerId === id).sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
+  const past = pastDemoActivities.filter((activity) => activity.organizerId === id).sort((a, b) => new Date(b.startsAt) - new Date(a.startsAt));
+  const eventCard = (activity) => `<a class="organizer-event-card" href="${activityHref(activity.id)}"><img src="${esc(activityPhoto(activity))}" alt="${esc(activity.coverAlt)}" width="640" height="400" loading="lazy" /><div><span>${activityDate(activity, true)}</span><h3>${esc(activity.title)}</h3><p>${esc(activity.placeName)} · ${esc(activity.city)}</p><strong>${activity.isPast ? 'View past activity' : 'View activity'} ${icon('arrow')}</strong></div></a>`;
+  return `<section class="page-wrap community-page organizer-page"><a class="community-back" href="#/explore">${icon('back')}Back to activities</a>
+    <header class="organizer-profile-hero"><img src="${esc(organizerPhoto(organizer))}" alt="Illustrative photo for the fictional ${esc(organizer.name)}" width="1200" height="600" /><div class="organizer-profile-intro"><span class="organizer-mark organizer-mark-large">${esc(organizer.initials)}</span><div><span class="activity-section-kicker">FICTIONAL EXAMPLE ORGANIZER</span><h1>${esc(organizer.name)}</h1><p>${esc(organizer.tagline)}</p><span>${esc(organizer.city)}, Thailand · Demo organizer since ${esc(organizer.founded)}</span></div></div></header>
+    <div class="organizer-profile-layout"><div><section class="organizer-about"><h2>Meet your host</h2><p>${esc(organizer.bio)}</p><p>${esc(organizer.approach)}</p><div class="interest-tags">${organizer.topics.map((topic) => `<span>${esc(topic)}</span>`).join('')}</div></section>
+      <section class="organizer-events" aria-labelledby="organizer-upcoming-heading"><div class="organizer-section-heading"><h2 id="organizer-upcoming-heading">Coming up <span>${upcoming.length}</span></h2><span>Fictional example activities</span></div><div class="organizer-event-grid">${upcoming.map(eventCard).join('')}</div></section>
+      <section class="organizer-events organizer-past-events" aria-labelledby="organizer-past-heading"><div class="organizer-section-heading"><h2 id="organizer-past-heading">Past activities <span>${past.length}</span></h2><span>Illustrative history · no real events claimed</span></div><div class="organizer-event-grid">${past.map(eventCard).join('')}</div></section>
+    </div><aside class="organizer-contact-card"><span class="activity-section-kicker">SAY A LITTLE HELLO</span><h2>Contact the organizer</h2><p>Ask about an activity, access needs or what to bring.</p><button class="social-button organizer-contact-button" data-contact-organizer="${esc(organizer.id)}" type="button">${icon('comment')} Contact organizer</button><dl><div><dt>Hosted by</dt><dd>${esc(organizer.team)}</dd></div><div><dt>Based in</dt><dd>${esc(organizer.city)}, Thailand</dd></div><div><dt>Example email</dt><dd>${esc(organizer.email)}</dd></div><div><dt>In this demo</dt><dd>${upcoming.length} upcoming · ${past.length} past activities</dd></div></dl><small>This organizer and its activity history are fictional. Contact messages are saved locally and not delivered.</small></aside></div>${renderOrganizerContact(organizer)}
+  </section>`;
+}
