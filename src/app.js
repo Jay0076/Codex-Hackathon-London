@@ -3,7 +3,10 @@ import { renderExplorePage } from './pages/explorePage.js';
 import { renderGuidePage } from './pages/guidePage.js';
 import { renderChallengePage } from './pages/challengePage.js';
 import { renderProfilePage } from './pages/profilePage.js';
-import { renderCommunityPage, renderPostPage, renderActivityCommunityPage, renderMemberPage, renderMessagesPage, bindCommunityActions } from './pages/communityPage.js';import { renderHealthPage, mountHealthPage } from './health/page.js';
+import { renderCommunityPage, renderPostPage, renderActivityCommunityPage, renderMemberPage, renderMessagesPage, bindCommunityActions } from './pages/communityPage.js';
+import { renderHealthPage, mountHealthPage } from './health/page.js';
+import { renderOrganizerPage } from './pages/organizerPage.js';
+import { bindOrganizerActions } from './components/organizerUI.js';
 import { renderWellnessHubPage, mountWellnessHub } from './pages/wellnessHubPage.js';
 
 const PREFERENCES_KEY = 'wellness-demo-preferences';
@@ -25,8 +28,9 @@ const pages = {
   post: ({ id }) => renderPostPage(id),
   activity: ({ id }) => renderActivityCommunityPage(id),
   member: ({ id }) => renderMemberPage(id),
-  messages: ({ id }) => renderMessagesPage(id),  health: () => renderHealthPage(),
-  hub: () => renderWellnessHubPage(),
+  messages: ({ id }) => renderMessagesPage(id),
+  health: () => renderHealthPage(),
+  organizer: ({ id }) => renderOrganizerPage(id),
   hub: () => renderWellnessHubPage(),
 };
 
@@ -44,11 +48,9 @@ export function renderApp(root) {
   root.innerHTML = renderShell({ route, user, content: pages[route]({ preferences, user, id }) });
   bindPageActions(root, route);
   root.querySelector('[data-skip-main]')?.addEventListener('click', (event) => { event.preventDefault(); root.querySelector('main')?.focus(); });
-  disposePage = route === 'health'
-    ? mountHealthPage(root)
-    : route === 'hub'
-      ? mountWellnessHub(root)
-      : bindCommunityActions(root, () => renderApp(root));
+  const disposeContent = route === 'health' ? mountHealthPage(root) : route === 'hub' ? mountWellnessHub(root) : bindCommunityActions(root, () => renderApp(root));
+  const disposeOrganizer = bindOrganizerActions(root);
+  disposePage = () => { disposeContent?.(); disposeOrganizer(); };
 }
 
 function readDemoUser() {

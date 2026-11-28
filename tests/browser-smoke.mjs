@@ -125,10 +125,10 @@ try {
   await page.locator('.header-messages').click();
   await page.locator('.messages-page').waitFor();
   await page.locator('.main-nav a[href="#/explore"]').click();
-  const guestButton = page.locator('[data-view-guests]').first();
+  const guestButton = page.locator('.event-card [data-view-guests]').first();
   await guestButton.click();
   await page.locator('.activity-guests-dialog[open]').waitFor();
-  assert.equal(await page.locator('.activity-guest-entry').count(), await page.locator('.event-card').count());
+  assert.equal(await page.locator('.event-card .activity-guest-entry').count(), await page.locator('.event-card').count());
   await page.getByRole('button', { name: 'Close guest list', exact: true }).press('Escape');
   assert.ok(await guestButton.evaluate(button => document.activeElement === button));
   await page.locator('.event-card h3 a').first().click();

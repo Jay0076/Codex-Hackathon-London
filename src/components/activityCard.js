@@ -1,36 +1,25 @@
 import { escapeHTML as esc } from './communityUI.js';
 import { activityGuestButton } from './activityGuests.js';
-
-const categoryIcons = {
-  Movement: '↗',
-  Mindfulness: '✳',
-  Food: '◒',
-  Wellness: '✺',
-};
+import { activityDate, activityTime, activityPrice, activityPhoto, activityHref, organizerHref } from './activityPresentation.js';
 
 export function renderActivityCard(activity, index = 0, match = null) {
-  const price = activity.pricingMode === 'free'
-    ? 'Free'
-    : activity.pricingMode === 'pay-at-venue'
-      ? 'Pay at venue'
-      : `฿${activity.priceTHB}`;
-  const date = new Date(activity.startsAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  return `
-    <article class="event-card" style="--card-delay:${index * 70}ms">
-      <a class="event-detail-link" href="#/activity/${encodeURIComponent(activity.id)}" aria-label="View ${esc(activity.title)}"><div class="event-art art-${index % 4}">
-        <span class="art-orb orb-one"></span><span class="art-orb orb-two"></span>
-        <span class="art-label">SAMPLE EVENT</span>
-        <span class="art-glyph">${categoryIcons[activity.category] || '✳'}</span>
-        <span class="category-pill">${esc(activity.category)}</span>
-      </div></a>
-      <div class="event-info">
-      <div class="event-date">${date} <span>·</span> ${activity.format === 'online' ? 'Online' : `${activity.distanceKm} km away`}</div>
-        <h3><a href="#/activity/${encodeURIComponent(activity.id)}">${esc(activity.title)}</a></h3>
-        <p>${esc(activity.description)}</p>
+  return `<article class="event-card photo-activity-card" style="--card-delay:${Math.min(index, 5) * 50}ms">
+    <a class="event-detail-link activity-photo-link" href="${activityHref(activity.id)}" aria-label="View ${esc(activity.title)}">
+      <img class="activity-card-photo" src="${esc(activityPhoto(activity))}" alt="${esc(activity.coverAlt || activity.title)}" width="720" height="480" loading="lazy" decoding="async" />
+      <span class="activity-example-label">Example activity</span><span class="activity-category-label">${esc(activity.category)}</span>
+    </a>
+    <div class="event-info activity-card-info">
+      <h3><a href="${activityHref(activity.id)}">${esc(activity.title)}</a></h3>
+      <p class="activity-card-description">${esc(activity.description)}</p>
       ${match?.reason ? `<div class="recommendation-reason"><span>✳</span> ${esc(match.reason)}</div>` : ''}
-        <div class="event-meta"><span class="meta-place">⌖ ${esc(activity.placeName)}</span><span class="event-price ${activity.pricingMode === 'free' ? 'free' : ''}">${esc(price)}</span></div>
-        ${activityGuestButton(activity)}
-      </div>
-    </article>`;
+      <dl class="activity-card-facts">
+        <div><dt>When</dt><dd><time datetime="${esc(activity.startsAt)}">${activityDate(activity)}</time><small>${activityTime(activity)}</small></dd></div>
+        <div><dt>Where</dt><dd>${esc(activity.placeName)}<small>${esc(activity.city)}${activity.format === 'online' ? ' · join from anywhere' : ' · demo venue'}</small></dd></div>
+        <div class="activity-card-price"><dt>Price</dt><dd>${esc(activityPrice(activity))}<small>${activity.pricingMode === 'pay-at-venue' ? 'per person · pay at venue' : activity.pricingMode === 'free' ? 'No fee' : 'per person'}</small></dd></div>
+      </dl>
+      ${activity.organizerId ? `<a class="activity-card-host" href="${organizerHref(activity.organizerId)}">Hosted by <strong>${esc(activity.organizer)}</strong><span aria-hidden="true">↗</span></a>` : ''}
+      ${activityGuestButton(activity)}
+    </div>
+  </article>`;
 }
 
