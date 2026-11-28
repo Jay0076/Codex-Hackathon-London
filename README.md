@@ -4,6 +4,13 @@
 
 An English-language, front-end-only foundation for a Thailand health and wellness activity discovery demo. The current activity and guide content is fictional placeholder content; Thai-speaking teammates should replace and verify local details.
 
+## Live Demo
+
+The current demo is live at:
+https://picca-qqy8.onrender.com
+
+Hosted on Render from the `main` branch of this repository.
+
 ### Run locally
 
 No package installation is required. From the project folder, run:
@@ -35,6 +42,13 @@ Then open <http://localhost:4173>.
 ## 中文
 
 这是一个英文界面的泰国健康活动发现 Demo 前端基础框架。当前活动和指南内容均为虚构占位数据；请由泰国队友替换并核验本地信息。
+
+## 在线演示
+
+当前 Demo 已上线：
+https://picca-qqy8.onrender.com
+
+网站由 Render 托管，并从此仓库的 `main` 分支自动部署。
 
 ### 本地运行
 
