@@ -11,7 +11,7 @@ export function renderChallengePage() {
     <section class="page-wrap simple-page challenge-page">
       <div class="eyebrow"><span class="eyebrow-line"></span>SMALL STEPS, GOOD MOMENTUM</div>
       <h1>Your own path<br /><em>to feeling well.</em></h1>
-      <p class="hero-copy">Build a challenge from activities you choose. Each step lights up after your host confirms you took part.</p>
+      <p class="hero-copy">Join activities. Show up. Earn rewards.</p>
       <div class="challenge-board">
         <div class="challenge-topline"><div><span class="aside-kicker">MY CHALLENGE</span><h2>The good-day trail</h2></div><span class="progress-label">0 OF 6 STEPS</span></div>
         <div class="snake-path">${steps.map((step, index) => `
