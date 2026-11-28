@@ -3,8 +3,9 @@ import { icon } from './communityUI.js';
 const navigation = [
   { id: 'explore', label: 'Explore', icon: '⌕' },
   { id: 'guide', label: 'Thailand Guide', icon: '◌' },
-  { id: 'challenge', label: 'My Challenge', icon: '↗' },
   { id: 'community', label: 'Community', icon: icon('people') },
+  { id: 'challenge', label: 'My Challenge', icon: '↗' },
+  { id: 'profile', label: 'You', icon: '○' },
 ];
 
 export function renderShell({ route, content }) {
@@ -13,20 +14,22 @@ export function renderShell({ route, content }) {
     <div class="app-frame">
       <a class="skip-link" href="#main-content" data-skip-main>Skip to content</a>
       <header class="topbar">
-        <a class="brand" href="#/explore" aria-label="Wellness Thailand home">
+        <a class="brand" href="#/explore" aria-label="WellDay home">
           <span class="brand-mark"><span></span><span></span><span></span></span>
-          <span>wellness<span class="brand-light">/thailand</span></span>
+          <span>WellDay</span>
         </a>
         <nav class="main-nav" aria-label="Main navigation">
           ${navigation.map(({ id, label, icon }) => `
-            <a class="nav-link ${activeRoute === id ? 'active' : ''}" href="#/${id}" data-route="${id}" ${activeRoute === id ? 'aria-current="page"' : ''}>
+            <a class="nav-link ${activeRoute === id ? 'active' : ''}" href="#/${id}" data-route="${id}">
               <span class="nav-icon" aria-hidden="true">${icon}</span>${label}
             </a>`).join('')}
         </nav>
-        <a class="header-messages ${route === 'messages' ? 'active' : ''}" href="#/messages" aria-label="Messages" ${route === 'messages' ? 'aria-current="page"' : ''}>${icon('comment')}</a>
+        <div class="shell-actions">
+        <a class="header-messages ${route === 'messages' ? 'active' : ''}" href="#/messages" aria-label="Messages" title="Messages">${icon('comment')}</a>
         <a class="profile-link ${route === 'profile' ? 'active' : ''}" href="#/profile" data-route="profile">
-          <span class="avatar">Y</span><span>You <small class="profile-demo-label">DEMO</small></span><span class="chevron">⌄</span>
+          <span class="avatar">✳</span><span>Personalise</span><span class="chevron">↗</span>
         </a>
+        </div>
       </header>
       <main id="main-content" tabindex="-1">${content}</main>
       <footer class="site-footer">

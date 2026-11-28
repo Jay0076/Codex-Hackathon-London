@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { escapeHTML, postVisual } from '../src/components/communityUI.js';
+import { escapeHTML, postVisual, getPostMedia } from '../src/components/communityUI.js';
+import { demoCommunityPosts } from '../src/data/demoCommunityPosts.js';
+import { searchCommunityPosts } from '../src/data/communitySearch.js';
+import { validateAttachments } from '../src/data/communityMedia.js';
+import { getCommunityActivities, setCommunityActivities } from '../src/data/communityActivities.js';
 
 let run = 0;
 async function freshStore(raw) {
@@ -66,12 +70,67 @@ test('failed storage writes preserve the prior state', async () => {
 
 test('invalid saved data falls back to sample content with a visible notice', async () => {
   const { store } = await freshStore('{invalid');
-  assert.equal(store.getCommunityState().posts.length, 4);
+  assert.equal(store.getCommunityState().posts.length, 16);
   assert.ok(store.getStorageNotice());
 });
 
 test('user text is escaped and unsupported image sources never render', () => {
   assert.equal(escapeHTML('<img onerror="alert(1)">'), '&lt;img onerror=&quot;alert(1)&quot;&gt;');
-  assert.equal(postVisual({ image: 'javascript:alert(1)', art: '' }), '');
-  assert.equal(postVisual({ image: 'data:image/svg+xml;base64,abc', art: '' }), '');
+  assert.deepEqual(getPostMedia({ image: 'javascript:alert(1)' }), []);
+  assert.deepEqual(getPostMedia({ image: 'data:image/svg+xml;base64,abc' }), []);
+  assert.deepEqual(getPostMedia({ media: [{ kind: 'image', src: '/assets/community/../../.env.local' }] }), []);
+  assert.ok(!postVisual({ image: '', title: '<script>x</script>', category: 'Food' }).includes('<script>'));
+});
+
+test('search combines words, authors, topic, and media type', () => {
+  const results = searchCommunityPosts(demoCommunityPosts, { query: 'MATCHA mali' });
+  assert.ok(results.length > 0);
+  assert.ok(results.every((post) => post.authorId === 'mali'));
+  assert.equal(searchCommunityPosts(demoCommunityPosts, { type: 'videos' }).length, 1);
+  assert.equal(searchCommunityPosts(demoCommunityPosts, { topic: 'Movement', type: 'videos' }).length, 0);
+  assert.equal(searchCommunityPosts(demoCommunityPosts, { query: 'nonexistentphrase' }).length, 0);
+  assert.equal(searchCommunityPosts(demoCommunityPosts, { query: '  ' }).length, 16);
+});
+
+test('upgrading seed posts preserves user posts, comments, likes, and registrations', async () => {
+  const { store } = await freshStore();
+  const ownId = store.publishPost({ title: 'Keep my post', body: 'My own story', category: 'Food' });
+  store.addComment('slow-mornings', 'Keep my comment');
+  store.toggleLike('slow-mornings');
+  store.toggleRegistration('sample-movement-01');
+  const saved = structuredClone(store.getCommunityState());
+  delete saved.seedRevision;
+  saved.posts = saved.posts.filter((post) => [ownId, 'slow-mornings'].includes(post.id));
+  delete saved.posts.find((post) => post.id === 'slow-mornings').media;
+  const { store: reloaded } = await freshStore(JSON.stringify(saved));
+  const posts = reloaded.getCommunityState().posts;
+  assert.equal(posts.length, 17);
+  assert.equal(posts.find((post) => post.id === ownId).title, 'Keep my post');
+  const upgraded = posts.find((post) => post.id === 'slow-mornings');
+  assert.ok(upgraded.media.length > 0);
+  assert.ok(upgraded.comments.some((comment) => comment.text === 'Keep my comment'));
+  assert.ok(upgraded.likedBy.includes('you'));
+  assert.ok(reloaded.getCommunityState().registrations['sample-movement-01'].includes('you'));
+});
+
+test('media validation allows a mixed gallery and rejects oversize or unsupported files', () => {
+  const photo = { size: 1024, type: 'image/jpeg' };
+  const video = { size: 1024, type: 'video/mp4' };
+  assert.doesNotThrow(() => validateAttachments([photo, video]));
+  assert.throws(() => validateAttachments(Array(7).fill(photo)), /6/);
+  assert.throws(() => validateAttachments([video, video]), /one video/);
+  assert.throws(() => validateAttachments([{ size: 21 * 1024 * 1024, type: 'video/mp4' }]), /20 MB/);
+  assert.throws(() => validateAttachments([{ size: 1024, type: 'image/svg+xml' }]), /Use JPG/);
+  assert.throws(() => validateAttachments([{ size: 0, type: 'image/jpeg' }]), /non-empty/);
+});
+
+test('event-team records can use their own stable IDs without inheriting fake guests', async () => {
+  const originals = getCommunityActivities();
+  try {
+    setCommunityActivities([{ ...originals[0], id: 'team-event-42', title: 'Teammate activity' }]);
+    const { store } = await freshStore();
+    assert.equal(store.getCommunityState().registrations['team-event-42'], undefined);
+    store.toggleRegistration('team-event-42');
+    assert.deepEqual(store.getCommunityState().registrations['team-event-42'], ['you']);
+  } finally { setCommunityActivities(originals); }
 });

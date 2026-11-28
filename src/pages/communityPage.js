@@ -1,20 +1,24 @@
-import { demoActivities } from '../data/demoActivities.js';
-import { CURRENT_MEMBER, communityMembers, getMember, getCommunityState, getStorageNotice, publishPost, toggleLike, addComment, toggleRegistration, sendMessage } from '../data/communityStore.js';
-import { escapeHTML as esc, icon, avatar, memberLink, formatDate, postVisual } from '../components/communityUI.js';
+import { getCommunityActivities } from '../data/communityActivities.js';
+import { searchCommunityPosts } from '../data/communitySearch.js';
+import { validateAttachments, saveAttachments, readAttachment, discardUnpublishedAttachments } from '../data/communityMedia.js';
+import { CURRENT_MEMBER, getMember, getCommunityState, getStorageNotice, publishPost, toggleLike, addComment, toggleRegistration, sendMessage } from '../data/communityStore.js';
+import { escapeHTML as esc, icon, avatar, memberLink, formatDate, postVisual, renderMediaGallery, likeCount } from '../components/communityUI.js';
 
 const topics = ['All', 'Movement', 'Mindfulness', 'Food', 'Wellness'];
 let selectedTopic = 'All';
-const activityById = (id) => demoActivities.find((activity) => activity.id === id);
+let searchQuery = '';
+let selectedMediaType = 'all';
+const activityById = (id) => getCommunityActivities().find((activity) => activity.id === id);
 const demoNote = () => `<p class="community-demo-note">Demo community · fictional people · your changes stay on this device</p>`;
 const backLink = (href = '#/community', text = 'Back to community') => `<a class="community-back" href="${href}">${icon('back')}${text}</a>`;
 const messageLink = (member) => member.id === CURRENT_MEMBER ? '' : `<a class="social-button secondary" href="#/messages/${member.id}">${icon('comment')} Message</a>`;
 const empty = (title, body) => `<div class="community-empty"><span>${icon('people')}</span><h2>${title}</h2><p>${body}</p></div>`;
 
-function postActions(post) {
+function postActions(post, compact = false) {
   const liked = post.likedBy.includes(CURRENT_MEMBER);
   return `<div class="post-actions">
-    <button class="social-action ${liked ? 'is-liked' : ''}" data-like="${esc(post.id)}" aria-pressed="${liked}" aria-label="${liked ? 'Unlike' : 'Like'} ${esc(post.title)}" type="button">${icon('heart')}<span>${post.likedBy.length}</span></button>
-    <a class="social-action" href="#/post/${encodeURIComponent(post.id)}" aria-label="${post.comments.length} comments on ${esc(post.title)}">${icon('comment')}<span>${post.comments.length}</span></a>
+    <button class="social-action ${liked ? 'is-liked' : ''}" data-like="${esc(post.id)}" aria-pressed="${liked}" aria-label="${liked ? 'Unlike' : 'Like'} ${esc(post.title)}" type="button">${icon('heart')}<span>${likeCount(post)}</span></button>
+    ${compact ? '' : `<a class="social-action" href="#/post/${encodeURIComponent(post.id)}" aria-label="${post.comments.length} comments on ${esc(post.title)}">${icon('comment')}<span>${post.comments.length}</span></a>`}
   </div>`;
 }
 
@@ -24,15 +28,14 @@ export function renderPostCard(post) {
     <a class="post-cover-link" href="#/post/${encodeURIComponent(post.id)}" aria-label="Read ${esc(post.title)}">${postVisual(post)}</a>
     <div class="post-card-body"><span class="post-topic">${esc(post.category)}</span>
       <h2><a href="#/post/${encodeURIComponent(post.id)}">${esc(post.title)}</a></h2>
-      <p class="post-excerpt">${esc(post.body)}</p>
-      <div class="post-card-bottom">${memberLink(member, 'avatar-small')}${postActions(post)}</div>
+      <div class="post-card-bottom">${memberLink(member, 'avatar-small')}${postActions(post, true)}</div>
     </div>
   </article>`;
 }
 
 function renderActivityPeople(activity) {
   const ids = getCommunityState().registrations[activity.id] ?? [];
-  return `<a class="community-event" href="#/activity/${activity.id}">
+  return `<a class="community-event" href="#/activity/${encodeURIComponent(activity.id)}">
     <div class="event-mini-date"><strong>${new Date(activity.startsAt).toLocaleDateString('en-GB', { day: 'numeric', timeZone: 'Asia/Bangkok' })}</strong><span>${new Date(activity.startsAt).toLocaleDateString('en-GB', { month: 'short', timeZone: 'Asia/Bangkok' })}</span></div>
     <div class="community-event-info"><h3>${esc(activity.title)}</h3><span class="event-guests"><span class="avatar-stack">${ids.slice(0, 3).map((id) => avatar(getMember(id), 'avatar-tiny')).join('')}</span>${ids.length} registered</span></div>${icon('arrow')}
   </a>`;
@@ -46,9 +49,10 @@ function composer() {
       <label class="social-field">Title<input name="title" required maxlength="90" placeholder="What would you like to share?" /></label>
       <label class="social-field">Your post<textarea name="body" required maxlength="2000" rows="5" placeholder="Tell the community a little more…"></textarea></label>
       <div class="composer-selects"><label class="social-field">Topic<select name="category">${topics.slice(1).map((topic) => `<option>${topic}</option>`).join('')}</select></label>
-      <label class="social-field">Link an activity <span class="field-optional">(optional)</span><select name="activityId"><option value="">No linked activity</option>${demoActivities.map((activity) => `<option value="${activity.id}">${esc(activity.title)}</option>`).join('')}</select></label></div>
-      <label class="photo-upload">${icon('image')}<span>Add a photo <small>JPG, PNG, WebP · up to 2 MB</small></span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" /></label>
-      <div class="photo-preview" hidden><img alt="Selected photo preview" /><button class="social-button secondary" data-remove-photo type="button">Remove photo</button></div>
+      <label class="social-field">Link an activity <span class="field-optional">(optional)</span><select name="activityId"><option value="">No linked activity</option>${getCommunityActivities().map((activity) => `<option value="${esc(activity.id)}">${esc(activity.title)}</option>`).join('')}</select></label></div>
+      <label class="media-upload">${icon('image')}<span>Add photos or a video <small>Up to 6 attachments · photos 5 MB each · one video up to 20 MB</small></span><input type="file" name="media" aria-label="Photos and video" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple /></label>
+      <div class="attachment-preview-list" data-attachment-previews></div>
+      <p class="attachment-summary" data-attachment-summary>JPG, PNG, WebP, MP4, or WebM. You can add photos alongside a video.</p>
       <p class="form-error" data-form-error role="alert"></p>
       <div class="composer-footer"><span>Posting as <strong>You</strong> · demo</span><button class="social-button" type="submit">Publish post ${icon('arrow')}</button></div>
     </form>
@@ -56,21 +60,22 @@ function composer() {
 }
 
 export function renderCommunityPage() {
-  const { posts } = getCommunityState();
-  return `<section class="page-wrap community-page">
-    <div class="community-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span>GOOD DAYS, SHARED</div><h1>Find your <em>people.</em></h1><p class="hero-copy">Meet the people behind the plans. Share the little things that make you feel well.</p></div><button class="social-button" type="button" data-open-composer>${icon('plus')} Create a post</button></div>
-    ${demoNote()}
-    <div class="community-layout"><div class="community-feed">
-      <div class="community-tabs" role="group" aria-label="Filter posts by topic">${topics.map((topic) => `<button type="button" class="community-tab ${selectedTopic === topic ? 'is-active' : ''}" data-community-topic="${topic}" aria-pressed="${selectedTopic === topic}">${topic === 'All' ? 'For you' : topic}</button>`).join('')}</div>
-      <div class="post-grid" data-post-grid>${posts.filter((post) => selectedTopic === 'All' || selectedTopic === post.category).map(renderPostCard).join('') || empty('A fresh start', 'Be the first to share something in this topic.')}</div>
-    </div><aside class="community-sidebar">
-      <section class="community-sidebar-section"><span class="social-eyebrow">MAKE A CONNECTION</span><h2>See who’s going</h2><p>A familiar face before you arrive.</p>${demoActivities.slice(0, 3).map(renderActivityPeople).join('')}<a class="community-text-link" href="#/explore">Explore all activities ${icon('arrow')}</a></section>
-      <section class="community-sidebar-section people-section"><span class="social-eyebrow">SAY HELLO</span><h2>Around the community</h2>${communityMembers.filter((member) => member.id !== CURRENT_MEMBER).slice(0, 3).map((member) => `<div class="suggested-member"><div>${memberLink(member)}<span class="member-interests">${member.interests.join(' · ')}</span></div><a class="social-icon-button" href="#/messages/${member.id}" aria-label="Message ${member.name}">${icon('comment')}</a></div>`).join('')}</section>
-      <div class="community-kind-note">A little kindness goes a long way.<br />Be welcoming. Respect each other’s space.</div>
-    </aside></div>${composer()}
+  const posts = filteredPosts();
+  return `<section class="page-wrap community-page community-discover">
+    <div class="community-heading"><div><div class="mobile-kicker">GOOD DAYS, SHARED</div><div class="eyebrow"><span class="eyebrow-line"></span>GOOD DAYS, SHARED</div><h1>Community<span class="heading-period">.</span></h1><p class="hero-copy">Little discoveries. Familiar faces. Your kind of day.</p></div><button class="social-button create-post-button" type="button" data-open-composer>${icon('plus')}<span>Create a post</span></button></div>
+    <div class="community-search"><label class="sr-only" for="community-search">Search community</label>${icon('search')}<input id="community-search" type="search" data-community-search value="${esc(searchQuery)}" maxlength="120" placeholder="Search stories, people, or topics" autocomplete="off" /><button class="social-icon-button" data-clear-search type="button" aria-label="Clear search" ${searchQuery ? '' : 'hidden'}>${icon('close')}</button></div>
+    <div class="community-feed"><div class="feed-view-tabs" role="group" aria-label="Post format">${[['all', 'For you'], ['photos', 'Photos'], ['videos', 'Videos']].map(([value, label]) => `<button type="button" data-media-filter="${value}" class="feed-view-tab ${selectedMediaType === value ? 'is-active' : ''}" aria-pressed="${selectedMediaType === value}">${label}</button>`).join('')}<a href="#/explore" class="find-events-link">Find an activity ${icon('arrow')}</a></div>
+      <div class="community-tabs" role="group" aria-label="Filter posts by topic">${topics.map((topic) => `<button type="button" class="community-tab ${selectedTopic === topic ? 'is-active' : ''}" data-community-topic="${topic}" aria-pressed="${selectedTopic === topic}">${topic === 'All' ? 'All topics' : topic}</button>`).join('')}</div>
+      <div class="feed-results-heading"><p data-search-status role="status" aria-live="polite">${esc(resultLabel(posts.length))}</p><span>Shared by the community</span></div>
+      <div class="post-grid" data-post-grid>${feedMarkup(posts)}</div>
+    </div>${demoNote()}${composer()}
     <p class="community-status" data-community-status role="status">${esc(getStorageNotice())}</p>
   </section>`;
 }
+
+const filteredPosts = () => searchCommunityPosts(getCommunityState().posts, { query: searchQuery, topic: selectedTopic, type: selectedMediaType });
+const resultLabel = (count) => `${count} ${searchQuery.trim() ? `results for “${searchQuery.trim()}”` : 'stories to explore'}`;
+const feedMarkup = (posts) => posts.map(renderPostCard).join('') || `${empty('No stories found', 'Try a different word or clear your filters to explore more.')}<button class="social-button secondary reset-feed-button" type="button" data-reset-search>Clear search and filters</button>`;
 
 export function renderPostPage(id) {
   const post = getCommunityState().posts.find((item) => item.id === id);
@@ -78,8 +83,8 @@ export function renderPostPage(id) {
   const activity = activityById(post.activityId);
   const member = getMember(post.authorId);
   return `<section class="page-wrap community-page">${backLink()}<div class="post-detail-layout">
-    <article class="post-detail"><div class="post-detail-visual">${postVisual(post)}</div><div class="post-detail-content"><span class="post-topic">${esc(post.category)}</span><h1>${esc(post.title)}</h1><div class="post-byline">${memberLink(member)}<span>${formatDate(post.createdAt)}</span>${messageLink(member)}</div><p class="post-full-text">${esc(post.body)}</p>
-    ${activity ? `<a class="linked-activity" href="#/activity/${activity.id}">${icon('people')}<span><small>ACTIVITY IN THIS POST</small><strong>${esc(activity.title)}</strong></span>${icon('arrow')}</a>` : ''}${postActions(post)}</div></article>
+    <article class="post-detail">${renderMediaGallery(post)}<div class="post-detail-content"><span class="post-topic">${esc(post.category)}</span><h1>${esc(post.title)}</h1><div class="post-byline">${memberLink(member)}<span>${formatDate(post.createdAt)}</span>${messageLink(member)}</div><p class="post-full-text">${esc(post.body)}</p>
+    ${activity ? `<a class="linked-activity" href="#/activity/${encodeURIComponent(activity.id)}">${icon('people')}<span><small>ACTIVITY IN THIS POST</small><strong>${esc(activity.title)}</strong></span>${icon('arrow')}</a>` : ''}${postActions(post)}</div></article>
     <section class="comment-panel" aria-labelledby="comments-heading"><h2 id="comments-heading">The conversation <span class="count">${post.comments.length}</span></h2><div class="comment-list">${post.comments.map((comment) => `<article class="community-comment">${memberLink(getMember(comment.authorId), 'avatar-small')}<p>${esc(comment.text)}</p><time>${formatDate(comment.createdAt)}</time></article>`).join('') || '<p class="social-muted">Start the conversation. A little hello is plenty.</p>'}</div>
     <form data-comment-form="${esc(post.id)}" class="comment-form"><label class="social-field">Add a comment<textarea name="comment" required maxlength="500" rows="3" placeholder="Leave a little kindness…"></textarea></label><p data-form-error class="form-error" role="alert"></p><button class="social-button" type="submit">Post comment ${icon('arrow')}</button></form></section>
     </div><p class="community-status" data-community-status role="status"></p></section>`;
@@ -93,7 +98,7 @@ export function renderActivityCommunityPage(id) {
   const posts = getCommunityState().posts.filter((post) => post.activityId === id);
   return `<section class="page-wrap community-page">${backLink('#/explore', 'Back to activities')}
     <div class="activity-community-heading"><div><span class="social-eyebrow">${esc(activity.category)} · SAMPLE ACTIVITY</span><h1>${esc(activity.title)}</h1><p class="social-muted">${esc(activity.description)}</p><p class="activity-location">${icon('pin')}${esc(activity.placeName)} <span>·</span> ${new Date(activity.startsAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' })} ICT</p></div>
-    <div class="rsvp-card"><span class="social-eyebrow">${joined ? 'YOU ARE ON THE LIST' : 'COME ALONG'}</span><button class="social-button ${joined ? 'secondary' : ''}" data-register="${id}" type="button">${icon(joined ? 'check' : 'plus')}${joined ? 'Cancel demo registration' : 'Join demo guest list'}</button><p>${joined ? 'Your demo profile is visible in the guest list.' : 'Joining adds your demo profile to the public guest list.'}<br />Demo only · no booking or payment.</p></div></div>
+    <div class="rsvp-card"><span class="social-eyebrow">${joined ? 'YOU ARE ON THE LIST' : 'COME ALONG'}</span><button class="social-button ${joined ? 'secondary' : ''}" data-register="${esc(id)}" type="button">${icon(joined ? 'check' : 'plus')}${joined ? 'Cancel demo registration' : 'Join demo guest list'}</button><p>${joined ? 'Your demo profile is visible in the guest list.' : 'Joining adds your demo profile to the public guest list.'}<br />Demo only · no booking or payment.</p></div></div>
     <section class="guest-section"><div class="guest-section-heading"><h2>Who’s going <span class="count">${ids.length}</span></h2><span>Registered guests · attendance is not confirmed</span></div><div class="guest-grid">${ids.map((memberId) => { const member = getMember(memberId); return member ? `<article class="guest-card">${memberLink(member, 'avatar-large')}<p>${esc(member.bio)}</p><div class="interest-tags">${member.interests.map((interest) => `<span>${interest}</span>`).join('')}</div>${messageLink(member)}</article>` : ''; }).join('') || empty('Be the first to join', 'Add yourself to the demo guest list above.')}</div></section>
     ${posts.length ? `<section class="activity-stories"><div class="guest-section-heading"><h2>From the community</h2></div><div class="post-grid">${posts.map(renderPostCard).join('')}</div></section>` : ''}
     <p class="community-status" data-community-status role="status"></p></section>`;
@@ -104,7 +109,7 @@ export function renderMemberPage(id = CURRENT_MEMBER) {
   if (!member) return `<section class="page-wrap community-page">${backLink()}${empty('Member not found', 'Meet someone else in the demo community.')}</section>`;
   const { posts, registrations } = getCommunityState();
   const authored = posts.filter((post) => post.authorId === id);
-  const activities = demoActivities.filter((activity) => registrations[activity.id]?.includes(id));
+  const activities = getCommunityActivities().filter((activity) => registrations[activity.id]?.includes(id));
   return `<section class="page-wrap community-page">${backLink()}<div class="member-profile-heading">${avatar(member, 'avatar-profile')}<div><span class="social-eyebrow">${id === CURRENT_MEMBER ? 'YOUR DEMO PROFILE · NO LOGIN NEEDED' : 'COMMUNITY MEMBER · FICTIONAL PROFILE'}</span><h1>${esc(member.name)}</h1><p>${esc(member.bio)}</p><span class="profile-location">${icon('pin')}${esc(member.location)}</span><div class="interest-tags">${member.interests.map((interest) => `<span>${interest}</span>`).join('')}</div></div>${messageLink(member)}</div>
     <div class="member-profile-content"><section><h2>${id === CURRENT_MEMBER ? 'Your posts' : 'Shared moments'} <span class="count">${authored.length}</span></h2><div class="post-grid">${authored.map(renderPostCard).join('') || empty('Your story starts here', '<a href="#/community" class="community-text-link">Visit the community to create your first post.</a>')}</div></section><aside class="community-sidebar-section"><span class="social-eyebrow">ON THE CALENDAR</span><h2>Registered activities</h2>${activities.map(renderActivityPeople).join('') || '<p class="social-muted">No demo registrations yet. <a class="community-text-link" href="#/explore">Explore activities</a></p>'}</aside></div><p class="community-status" data-community-status role="status"></p></section>`;
 }
@@ -122,30 +127,94 @@ export function renderMessagesPage(id) {
 }
 
 export function bindCommunityActions(root, refresh) {
+  let disposed = false;
+  const urls = new Map();
+  let pending = [];
   const status = root.querySelector('[data-community-status]');
   const report = (error, form) => {
     const target = form?.querySelector('[data-form-error]') ?? status;
     if (target) target.textContent = error.message;
   };
 
-  root.querySelectorAll('[data-community-topic]').forEach((button) => button.addEventListener('click', () => {
-    selectedTopic = button.dataset.communityTopic;
-    refresh();
-    root.querySelector(`[data-community-topic="${selectedTopic}"]`)?.focus({ preventScroll: true });
-  }));
+  function mountAttachments() {
+    for (const [element, url] of urls) {
+      if (!element.isConnected) { URL.revokeObjectURL(url); urls.delete(element); }
+    }
+    root.querySelectorAll('[data-media-id]:not([data-media-mounted])').forEach(async (element) => {
+      element.dataset.mediaMounted = 'true';
+      try {
+        const blob = await readAttachment(element.dataset.mediaId);
+        if (disposed || !element.isConnected) return;
+        const url = URL.createObjectURL(blob);
+        urls.set(element, url);
+        element.src = url;
+      } catch (error) {
+        if (disposed || !element.isConnected) return;
+        const note = element.parentElement.querySelector('[data-attachment-error]');
+        if (note) { note.textContent = error.message; note.hidden = false; }
+        element.setAttribute('aria-label', error.message);
+      }
+    });
+  }
+  mountAttachments();
 
-  root.querySelectorAll('[data-like]').forEach((button) => button.addEventListener('click', () => {
-    try {
-      toggleLike(button.dataset.like);
-      const post = getCommunityState().posts.find((item) => item.id === button.dataset.like);
-      const liked = post.likedBy.includes(CURRENT_MEMBER);
-      button.classList.toggle('is-liked', liked);
-      button.setAttribute('aria-pressed', String(liked));
-      button.setAttribute('aria-label', `${liked ? 'Unlike' : 'Like'} ${post.title}`);
-      button.querySelector('span').textContent = post.likedBy.length;
-      if (status) status.textContent = liked ? 'Post liked.' : 'Like removed.';
-    } catch (error) { report(error); }
-  }));
+  function updateFeed() {
+    const grid = root.querySelector('[data-post-grid]');
+    if (!grid) return;
+    const posts = filteredPosts();
+    grid.innerHTML = feedMarkup(posts);
+    root.querySelector('[data-search-status]').textContent = resultLabel(posts.length);
+    root.querySelector('[data-clear-search]').hidden = !searchQuery;
+    root.querySelectorAll('[data-community-topic]').forEach((button) => {
+      const selected = button.dataset.communityTopic === selectedTopic;
+      button.classList.toggle('is-active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    root.querySelectorAll('[data-media-filter]').forEach((button) => {
+      const selected = button.dataset.mediaFilter === selectedMediaType;
+      button.classList.toggle('is-active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    mountAttachments();
+  }
+
+  root.querySelector('[data-community-search]')?.addEventListener('input', (event) => {
+    searchQuery = event.currentTarget.value;
+    updateFeed();
+  });
+  root.querySelectorAll('[data-community-topic]').forEach((button) => button.addEventListener('click', () => { selectedTopic = button.dataset.communityTopic; updateFeed(); }));
+  root.querySelectorAll('[data-media-filter]').forEach((button) => button.addEventListener('click', () => { selectedMediaType = button.dataset.mediaFilter; updateFeed(); }));
+
+  const clickHandler = (event) => {
+    const like = event.target.closest('[data-like]');
+    if (like && root.contains(like)) {
+      try {
+        toggleLike(like.dataset.like);
+        const post = getCommunityState().posts.find((item) => item.id === like.dataset.like);
+        const liked = post.likedBy.includes(CURRENT_MEMBER);
+        like.classList.toggle('is-liked', liked);
+        like.setAttribute('aria-pressed', String(liked));
+        like.setAttribute('aria-label', `${liked ? 'Unlike' : 'Like'} ${post.title}`);
+        like.querySelector('span').textContent = likeCount(post);
+        if (status) status.textContent = liked ? 'Post liked.' : 'Like removed.';
+      } catch (error) { report(error); }
+    }
+    if (event.target.closest('[data-clear-search], [data-reset-search]')) {
+      searchQuery = '';
+      if (event.target.closest('[data-reset-search]')) { selectedTopic = 'All'; selectedMediaType = 'all'; }
+      const input = root.querySelector('[data-community-search]');
+      input.value = '';
+      updateFeed();
+      input.focus({ preventScroll: true });
+    }
+    const remove = event.target.closest('[data-remove-attachment]');
+    if (remove) {
+      const [removed] = pending.splice(Number(remove.dataset.removeAttachment), 1);
+      if (removed) URL.revokeObjectURL(removed.url);
+      renderPreviews();
+    }
+  };
+  root.addEventListener('click', clickHandler);
 
   root.querySelector('[data-register]')?.addEventListener('click', (event) => {
     try {
@@ -155,7 +224,6 @@ export function bindCommunityActions(root, refresh) {
       root.querySelector('[data-community-status]').textContent = 'Demo guest list updated.';
     } catch (error) { report(error); }
   });
-
   root.querySelector('[data-comment-form]')?.addEventListener('submit', (event) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -163,10 +231,11 @@ export function bindCommunityActions(root, refresh) {
       addComment(form.dataset.commentForm, form.elements.comment.value);
       refresh();
       root.querySelector('[data-comment-form] textarea')?.focus({ preventScroll: true });
+      const list = root.querySelector('.comment-list');
+      if (list) list.scrollTop = list.scrollHeight;
       root.querySelector('[data-community-status]').textContent = 'Comment posted.';
     } catch (error) { report(error, form); }
   });
-
   root.querySelector('[data-message-form]')?.addEventListener('submit', (event) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -185,46 +254,70 @@ export function bindCommunityActions(root, refresh) {
   const messageList = root.querySelector('[data-message-list]');
   if (messageList) messageList.scrollTop = messageList.scrollHeight;
 
+  const gallery = root.querySelector('[data-gallery]');
+  let activeSlide = 0;
+  const showSlide = (direction) => {
+    const slides = [...gallery.querySelectorAll('[data-gallery-slide]')];
+    slides[activeSlide].querySelector('video')?.pause();
+    activeSlide = (activeSlide + direction + slides.length) % slides.length;
+    slides.forEach((slide, index) => { slide.hidden = index !== activeSlide; });
+    gallery.querySelector('[data-gallery-counter]').textContent = `${activeSlide + 1} / ${slides.length}`;
+  };
+  gallery?.querySelector('[data-gallery-previous]')?.addEventListener('click', () => showSlide(-1));
+  gallery?.querySelector('[data-gallery-next]')?.addEventListener('click', () => showSlide(1));
+
   const dialog = root.querySelector('[data-composer]');
-  if (!dialog) return;
-  let image = '';
-  let photoReadVersion = 0;
-  const form = dialog.querySelector('form');
-  const preview = form.querySelector('.photo-preview');
-  const clearPhoto = () => { photoReadVersion++; image = ''; form.elements.photo.value = ''; preview.hidden = true; preview.querySelector('img').removeAttribute('src'); form.querySelector('[type="submit"]').disabled = false; };
-  root.querySelector('[data-open-composer]').addEventListener('click', () => dialog.showModal());
-  root.querySelector('[data-close-composer]').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('click', (event) => { if (event.target === dialog) { const box = dialog.getBoundingClientRect(); if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close(); } });
-  form.querySelector('[data-remove-photo]').addEventListener('click', clearPhoto);
-  form.elements.photo.addEventListener('change', async () => {
-    const readVersion = ++photoReadVersion;
-    const file = form.elements.photo.files[0];
-    const submit = form.querySelector('[type="submit"]');
-    image = '';
-    preview.hidden = true;
-    form.querySelector('[data-form-error]').textContent = '';
-    if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
-      clearPhoto();
-      report(new Error('Choose a JPG, PNG, or WebP photo under 2 MB.'), form);
-      return;
-    }
-    submit.disabled = true;
-    try {
-      const data = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error('Could not read this photo. Choose another file.')); reader.readAsDataURL(file); });
-      if (readVersion !== photoReadVersion || form.elements.photo.files[0] !== file) return;
-      image = data;
-      preview.querySelector('img').src = image;
-      preview.hidden = false;
-    } catch (error) { clearPhoto(); report(error, form); }
-    finally { if (readVersion === photoReadVersion) submit.disabled = false; }
-  });
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    try {
-      const id = publishPost({ title: form.elements.title.value, body: form.elements.body.value, category: form.elements.category.value, activityId: form.elements.activityId.value, image });
-      dialog.close();
-      window.location.hash = `/post/${id}`;
-    } catch (error) { report(error, form); }
-  });
+  const form = dialog?.querySelector('form');
+  function renderPreviews() {
+    if (!form) return;
+    form.querySelector('[data-attachment-previews]').innerHTML = pending.map(({ file, url }, index) => `<div class="attachment-preview">${file.type.startsWith('video/') ? `<video src="${url}" controls playsinline preload="metadata" aria-label="Selected video preview"></video>` : `<img src="${url}" alt="${esc(file.name)}" />`}<button class="social-icon-button" data-remove-attachment="${index}" type="button" aria-label="Remove ${esc(file.name)}">${icon('close')}</button><span>${esc(file.name)}</span></div>`).join('');
+    form.querySelector('[data-attachment-summary]').textContent = pending.length ? `${pending.length} of 6 attachments · ${(pending.reduce((sum, item) => sum + item.file.size, 0) / 1024 / 1024).toFixed(1)} MB` : 'JPG, PNG, WebP, MP4, or WebM. You can add photos alongside a video.';
+  }
+  if (form) {
+    let publishing = false;
+    root.querySelector('[data-open-composer]').addEventListener('click', () => dialog.showModal());
+    root.querySelector('[data-close-composer]').addEventListener('click', () => { if (!publishing) dialog.close(); });
+    dialog.addEventListener('cancel', (event) => { if (publishing) event.preventDefault(); });
+    form.elements.media.addEventListener('change', () => {
+      const files = [...form.elements.media.files];
+      form.elements.media.value = '';
+      form.querySelector('[data-form-error]').textContent = '';
+      try {
+        validateAttachments([...pending.map((item) => item.file), ...files]);
+        pending.push(...files.map((file) => ({ file, url: URL.createObjectURL(file) })));
+        renderPreviews();
+      } catch (error) { report(error, form); }
+    });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (publishing) return;
+      const submit = form.querySelector('[type="submit"]');
+      const originalLabel = submit.innerHTML;
+      publishing = true;
+      submit.disabled = true;
+      submit.textContent = 'Publishing…';
+      let attachments = [];
+      try {
+        if (!form.elements.title.value.trim() || !form.elements.body.value.trim()) throw new Error('Add a title and some text before publishing.');
+        attachments = await saveAttachments(pending.map((item) => item.file));
+        const id = publishPost({ title: form.elements.title.value, body: form.elements.body.value, category: form.elements.category.value, activityId: form.elements.activityId.value, media: attachments });
+        if (!disposed) { dialog.close(); window.location.hash = `/post/${id}`; }
+      } catch (error) {
+        try { await discardUnpublishedAttachments(attachments); } catch { /* Keep the form available even when browser storage fails. */ }
+        if (!disposed) report(error, form);
+      } finally {
+        publishing = false;
+        submit.disabled = false;
+        submit.innerHTML = originalLabel;
+      }
+    });
+  }
+
+  return () => {
+    disposed = true;
+    root.removeEventListener('click', clickHandler);
+    root.querySelectorAll('video').forEach((video) => video.pause());
+    for (const url of urls.values()) URL.revokeObjectURL(url);
+    pending.forEach((item) => URL.revokeObjectURL(item.url));
+  };
 }
