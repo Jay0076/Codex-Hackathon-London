@@ -20,7 +20,7 @@ export function renderProfilePage({ preferences, user, healthProfile, step }) {
       ${renderDataAIEntry()}
       <div class="eyebrow"><span class="eyebrow-line"></span>YOUR INTERESTS, YOUR ORDER</div>
       <div class="profile-layout">
-        <div class="profile-intro"><div class="profile-orbit">✳</div><h1>Good to see you,<br /><em>${safeName}.</em></h1><p class="hero-copy">Pick a few things you enjoy. We’ll bring matching activities closer to the top while keeping every activity open to explore.</p><div class="profile-values"><span>✓ Your demo profile stays on this device</span><span>✓ Change your interests any time</span><span>✓ All activities stay open to explore</span></div></div>
+        <div class="profile-intro"><h1>Good to see you,<br /><em>${safeName}.</em></h1><p class="hero-copy">Pick a few things you enjoy. We’ll bring matching activities closer to the top while keeping every activity open to explore.</p><div class="profile-values"><span>✓ Your demo profile stays on this device</span><span>✓ Change your interests any time</span><span>✓ All activities stay open to explore</span></div></div>
         <form class="preference-card" data-preference-form>
           <div class="profile-account-row"><span class="demo-user-badge">DEMO PROFILE · ${safeName}</span><a class="edit-health-link" href="#/profile/health">Health details</a><button type="button" class="sign-out-button" data-sign-out>End demo</button></div>
           <div class="form-step">YOUR ACTIVITY PICKS <span>04 / 04</span></div>
