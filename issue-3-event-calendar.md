@@ -1,6 +1,6 @@
 # Event calendar data for Explore (issue #3)
 
-The catalogue contains 55 activities across six categories. The 29 dated activities can appear on the calendar. Undated activities remain available in Explore. Dates and prices come from the supplied listings. Map pins and distance sorting require verified coordinates.
+Explore shows the 21 records with Bangkok as their listed city. Eight have calendar dates. The source catalogue retains all 55 records. Dates and prices come from the supplied listings. Map pins and distance sorting require verified coordinates.
 
 Medical & Healthcare and Fitness open as lists with package or class details. Display supplied prices in baht and preserve starting prices. For unknown prices with a website, show only a **more information** link to [HDmall](https://hdmall.co.th/) or the activity’s ClassPass studio schedule (stored in `websiteUrl`).
 
@@ -12,7 +12,7 @@ Serve the project root over HTTP and run this example in a browser module.
 import { explore } from './data/explore.mjs';
 const response = await fetch('./data/activities.json');
 if (!response.ok) throw new Error('Could not load the activity catalogue');
-const activities = await response.json();
+const activities = (await response.json()).filter(activity => activity.city === 'Bangkok');
 const day = explore(activities, { date: '2026-12-09', sort: 'soon' });
 console.table(day);
 ```
