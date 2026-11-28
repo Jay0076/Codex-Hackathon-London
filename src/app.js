@@ -3,6 +3,7 @@ import { renderExplorePage } from './pages/explorePage.js';
 import { renderGuidePage } from './pages/guidePage.js';
 import { renderChallengePage } from './pages/challengePage.js';
 import { renderProfilePage } from './pages/profilePage.js';
+import { renderCommunityPage, renderPostPage, renderActivityCommunityPage, renderMemberPage, renderMessagesPage, bindCommunityActions } from './pages/communityPage.js';
 
 const PREFERENCES_KEY = 'wellness-demo-preferences';
 const DEMO_USER_KEY = 'wellday-demo-user';
@@ -18,16 +19,29 @@ const pages = {
   explore: ({ preferences, user }) => renderExplorePage({ preferences, user, state: exploreState }),
   guide: () => renderGuidePage(),
   challenge: () => renderChallengePage(),
-  profile: ({ preferences, user }) => renderProfilePage({ preferences, user }),
+  profile: ({ preferences, user }) => renderProfilePage({ preferences, user }) + '<div class="community-profile-entry"><a href="#/member/you">Your community profile <span aria-hidden="true">→</span></a></div>',
+  community: () => renderCommunityPage(),
+  post: ({ id }) => renderPostPage(id),
+  activity: ({ id }) => renderActivityCommunityPage(id),
+  member: ({ id }) => renderMemberPage(id),
+  messages: ({ id }) => renderMessagesPage(id),
 };
 
+let disposePage;
+
 export function renderApp(root) {
-  const route = window.location.hash.replace(/^#\/?/, '') || 'explore';
+  disposePage?.();
+  const [requestedRoute, encodedId] = window.location.hash.replace(/^#\/?/, '').split('/');
+  const route = Object.hasOwn(pages, requestedRoute) ? requestedRoute : 'explore';
+  let id;
+  try { id = encodedId ? decodeURIComponent(encodedId) : undefined; } catch { id = undefined; }
   const user = readDemoUser();
   const preferences = user ? readPreferences() : null;
-  const activePage = pages[route] ?? pages.explore;
-  root.innerHTML = renderShell({ route, user, content: activePage({ preferences, user }) });
+  root.innerHTML = renderShell({ route, user, content: pages[route]({ preferences, user, id }) });
   bindPageActions(root, route);
+  root.querySelector('[data-skip-main]')?.addEventListener('click', (event) => { event.preventDefault(); root.querySelector('main')?.focus(); });
+  const disposeCommunity = bindCommunityActions(root, () => renderApp(root));
+  disposePage = disposeCommunity;
 }
 
 function readDemoUser() {
@@ -49,10 +63,7 @@ function readPreferences() {
 
 function bindPageActions(root, route) {
   if (route === 'explore') bindExploreActions(root);
-  if (route === 'profile') {
-    bindDemoAuthActions(root);
-    bindPreferenceActions(root);
-  }
+  if (route === 'profile') { bindDemoAuthActions(root); bindPreferenceActions(root); }
 }
 
 function bindDemoAuthActions(root) {
@@ -154,3 +165,4 @@ function bindPreferenceActions(root) {
     renderApp(root);
   });
 }
+

@@ -67,4 +67,3 @@ for(const c of new Set(all.map(a=>a.category)))$('category').add(new Option(c,c)
 $('category').onchange=render;$('calendarBtn').onclick=()=>{list=false;render()};$('listBtn').onclick=()=>{list=true;render()};
 for(const [id,n] of [['prev',-1],['next',1]])$(id).onclick=()=>{day=new Date(day.getFullYear(),day.getMonth()+n,1);render()};render();
 </script></html>
-

@@ -9,6 +9,8 @@ globalThis.localStorage = {
 };
 const { activityGuestCount, activityGuestButton, registerGuestActivities } = await import('../src/components/activityGuests.js');
 const { getCommunityState, toggleRegistration, COMMUNITY_STORAGE_KEY } = await import('../src/data/communityStore.js');
+const { renderActivityCard } = await import('../src/components/activityCard.js');
+const { demoActivities } = await import('../src/data/demoActivities.js');
 const catalogue = JSON.parse(await readFile(new URL('../data/activities.json', import.meta.url), 'utf8'));
 
 test('calendar catalogue uses its own IDs and never inherits fictional sample guests', () => {
@@ -48,5 +50,16 @@ test('card markup escapes activity IDs and titles', () => {
   assert.ok(!markup.includes('<img'));
   assert.ok(!markup.includes('id="a" onclick='));
   assert.match(markup, /&quot;/);
+  assert.match(markup, /aria-haspopup="dialog"/);
+});
+
+test('Explore card keeps main detail links and text escaping with one guest-list entry', () => {
+  const activity = { ...demoActivities[0], id: 'event/"unsafe', title: '<img src=x onerror=bad()>', description: '<script>bad()</script>', placeName: '<b>Place</b>' };
+  const markup = renderActivityCard(activity, 0, { reason: '<svg onload=bad()>' });
+  assert.equal((markup.match(/href="#\/activity\/event%2F%22unsafe"/g) ?? []).length, 2, 'Image and title still open the main activity detail page');
+  assert.equal((markup.match(/data-view-guests=/g) ?? []).length, 1, 'Only one guest-list entry is rendered');
+  assert.ok(!markup.includes('activity-community-link'), 'The previous guest link is replaced, not duplicated');
+  for (const unsafe of ['<img', '<script>', '<b>Place</b>', '<svg']) assert.ok(!markup.includes(unsafe), unsafe);
+  assert.match(markup, /&lt;script&gt;bad\(\)&lt;\/script&gt;/);
   assert.match(markup, /aria-haspopup="dialog"/);
 });
