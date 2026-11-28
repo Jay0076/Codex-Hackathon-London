@@ -4,8 +4,9 @@
 .onboarding-shell main { min-height:100svh; }
 .welcome-page { min-height:100svh; display:grid; place-items:center; padding:18px; background:#101a14; }
 .welcome-cover { width:min(100%,460px); min-height:min(900px,calc(100svh - 36px)); display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:32px; padding:clamp(38px,8vh,74px) 28px 30px; overflow:hidden; border-radius:14px; color:#fff; text-align:center; background:linear-gradient(180deg,rgba(8,23,14,.25),rgba(8,23,14,.43) 48%,rgba(7,20,12,.76)),url('/assets/community/forest.webp') center / cover; }
-.onboarding-brand { display:inline-flex; align-items:center; gap:10px; color:inherit; font-family:'Cormorant Garamond',Georgia,serif; font-size:32px; font-weight:600; letter-spacing:-.8px; }
-.onboarding-brand .brand-mark { width:32px; height:32px; flex:none; }
+.onboarding-brand { display:inline-flex; align-items:center; gap:10px; color:inherit; }
+.onboarding-brand .brand-icon { width:34px; height:34px; flex:none; filter:brightness(0) invert(1); mix-blend-mode:screen; }
+.onboarding-wordmark { width:clamp(138px,38vw,168px); height:auto; display:block; filter:brightness(0) invert(1); }
 .welcome-brand { margin-top:1vh; }
 .welcome-message { max-width:360px; margin:auto 0; }
 .welcome-message > span { font-size:11px; font-weight:700; letter-spacing:1.4px; color:#e4efdc; }

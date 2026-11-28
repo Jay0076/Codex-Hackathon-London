@@ -28,8 +28,10 @@ button { color: inherit; cursor: pointer; }
 
 /* Mobile-first app shell */
 .topbar { height: 60px; position: sticky; z-index: 15; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 17px; border-bottom: 1px solid #e8eae4; background: rgba(250,249,245,.96); }
-.brand { display: flex; align-items: center; gap: 9px; font-family: var(--font-sans); font-size: 15px; font-weight: 800; letter-spacing: -.45px; white-space: nowrap; }
-.brand-wordmark { color: var(--ink); font-family: 'Cormorant Garamond', var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: -.55px; line-height: 1; }
+.brand { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+.brand-icon { width: 30px; height: 30px; flex: 0 0 auto; object-fit: contain; mix-blend-mode: multiply; }
+.brand-wordmark-image { width: 104px; height: auto; display: block; }
+.brand-light { color: #829087; font-weight: 500; }
 .brand-light { color: #829087; font-weight: 500; }
 .brand-mark { width: 27px; height: 27px; display: flex; align-items: center; justify-content: center; gap: 2px; border-radius: 50%; background: var(--green); transform: rotate(-25deg); }
 .brand-mark span { display: block; width: 3px; border-radius: 5px; background: #d7ef9d; }

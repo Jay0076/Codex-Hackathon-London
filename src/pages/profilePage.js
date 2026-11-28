@@ -43,18 +43,18 @@ function renderSignInPage() {
   return `
     <section class="onboarding-page auth-page">
       <div class="auth-visual">
-        <a class="onboarding-brand" href="#/welcome" aria-label="WellDay welcome"><span class="brand-mark"><span></span><span></span><span></span></span><span>WellDay</span></a>
+        <a class="onboarding-brand" href="#/welcome" aria-label="PICCA DUO welcome"><img class="brand-icon" src="/assets/branding/picca-duo-mark.png" alt="" /><img class="onboarding-wordmark" src="/assets/branding/picca-duo-wordmark.svg" alt="PICCA DUO" /></a>
       </div>
       <div class="auth-content">
         <div class="form-step">YOUR WELLDAY <span>02 / 04</span></div>
         <h1>Welcome back.</h1>
-        <p class="form-intro">Sign in to build your personal WellDay journey.</p>
+        <p class="form-intro">Sign in to build your personal PICCA DUO journey.</p>
         <div class="auth-tabs" role="tablist" aria-label="Demo account options">
           <button class="auth-tab is-active" type="button" role="tab" aria-selected="true" data-auth-mode="signin">Sign in</button>
           <button class="auth-tab" type="button" role="tab" aria-selected="false" data-auth-mode="signup">Create account</button>
         </div>
         <div class="auth-panel" data-auth-panel="signin" role="tabpanel">
-          <div class="demo-account-card"><span class="demo-account-avatar">A</span><span><strong>Alex Morgan</strong><small>Sample WellDay profile</small></span><span class="demo-check">✓</span></div>
+          <div class="demo-account-card"><span class="demo-account-avatar">A</span><span><strong>Alex Morgan</strong><small>Sample PICCA DUO profile</small></span><span class="demo-check">✓</span></div>
           <button class="primary-button auth-submit" type="button" data-demo-sign-in>Continue as Alex <span>→</span></button>
         </div>
         <form class="auth-panel" data-auth-panel="signup" role="tabpanel" hidden data-demo-sign-up>
@@ -74,7 +74,7 @@ function renderHealthProfilePage({ user, healthProfile }) {
   const genderOptions = [['female','Female'],['male','Male'],['nonbinary','Non-binary'],['prefer-not-to-say','Prefer not to say']];
   return `
     <section class="onboarding-page health-intake-page">
-      <div class="health-intake-hero"><a class="onboarding-brand" href="#/explore" aria-label="WellDay"><span class="brand-mark"><span></span><span></span><span></span></span><span>WellDay</span></a><span class="health-step">YOUR WELLNESS PROFILE · 03 / 04</span></div>
+      <div class="health-intake-hero"><a class="onboarding-brand" href="#/explore" aria-label="PICCA DUO"><img class="brand-icon" src="/assets/branding/picca-duo-mark.png" alt="" /><img class="onboarding-wordmark" src="/assets/branding/picca-duo-wordmark.svg" alt="PICCA DUO" /></a><span class="health-step">YOUR WELLNESS PROFILE · 03 / 04</span></div>
       <div class="health-intake-content">
         <div class="form-step">A FEW DETAILS <span>03 / 04</span></div>
         <h1>Let’s make this personal.</h1>
