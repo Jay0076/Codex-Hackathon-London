@@ -40,11 +40,14 @@ export function validateRequest(body) {
   if (!daily.some(d => [d.sleepMinutes, d.restingHeartRateBpm, d.steps, d.recoveryPercent].some(v => v !== null))) throw new InputError('Add at least one demo metric.');
   if (!Array.isArray(body.answers ?? []) || (body.answers ?? []).length > 6) throw new InputError('Use at most six follow-up answers.');
   const answers = (body.answers ?? []).map(a => ({ question: text(a?.question, 300, 'question'), answer: text(a?.answer, 600, 'answer') }));
+  if (!Array.isArray(body.history ?? []) || (body.history ?? []).length > 8) throw new InputError('Use at most eight recent conversation messages.');
+  const history = (body.history ?? []).map(m => ({ role: choice(m?.role, ['user', 'assistant'], 'message role'), content: text(m?.content, 4000, 'conversation message') })).filter(m => m.content);
   return {
     profile: { schemaVersion: '1.0', isDemo: true, source, daily,
       checkIn: { energy: choice(p.checkIn?.energy, ['low', 'okay', 'high'], 'energy'), stress: choice(p.checkIn?.stress, ['low', 'moderate', 'high'], 'stress'), notes: text(p.checkIn?.notes, 1200, 'notes', true) },
       preferences: { city: choice(p.preferences?.city, ['Bangkok', 'Phuket', 'Chiang Mai', 'Anywhere in Thailand'], 'city'), budgetTHB: number(p.preferences?.budgetTHB, 0, 100000, 'Budget') } },
-    consent: { aiProcessing: true }, answers,
+    consent: { aiProcessing: true }, answers, history,
+    message: text(body.message, 1200, 'message', true),
   };
 }
 
@@ -69,7 +72,7 @@ export function summarizeProfile(profile) {
 
 // Conservative demo keyword guard, not a validated triage system. False positives are possible.
 export function hasUrgentLanguage(request) {
-  const value = [request.profile.checkIn.notes, ...request.answers.map(a => a.answer)].join(' ').normalize('NFKC').toLowerCase();
+  const value = [request.profile.checkIn.notes, request.message ?? '', ...request.answers.map(a => a.answer), ...(request.history ?? []).filter(m => m.role === 'user').map(m => m.content)].join(' ').normalize('NFKC').toLowerCase();
   return /\bchest\s+pain\b|\b(can'?t|cannot|unable to)\s+breathe\b|\bshort(ness)? of breath at rest\b|\bface droop\b|\bslurred speech\b|\bsudden weakness\b|เจ็บหน้าอก|หายใจไม่ออก|胸痛|胸口痛|呼吸困难|呼吸困難/.test(value);
 }
 
@@ -87,3 +90,4 @@ export function makeRecommendationContext(profile, analysis) {
     explanation: analysis.activityPreferences.explanation,
   };
 }
+

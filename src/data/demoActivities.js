@@ -17,6 +17,7 @@ export const demoActivities = [
     setting: 'indoor',
     format: 'in-person',
     popularity: 18,
+    distanceKm: 2.4,
     interestTags: ['movement', 'beginner-friendly', 'wellbeing'],
     isDemo: true,
   },
@@ -37,6 +38,7 @@ export const demoActivities = [
     setting: 'outdoor',
     format: 'in-person',
     popularity: 31,
+    distanceKm: 4.1,
     interestTags: ['mindfulness', 'relaxation', 'beginner-friendly'],
     isDemo: true,
   },
@@ -57,6 +59,7 @@ export const demoActivities = [
     setting: 'indoor',
     format: 'in-person',
     popularity: 12,
+    distanceKm: 6.8,
     interestTags: ['food', 'healthy eating', 'community'],
     isDemo: true,
   },
@@ -77,7 +80,9 @@ export const demoActivities = [
     setting: 'indoor',
     format: 'online',
     popularity: 42,
+    distanceKm: 0,
     interestTags: ['movement', 'mobility', 'online'],
     isDemo: true,
   },
 ];
+

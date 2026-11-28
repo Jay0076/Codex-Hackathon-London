@@ -1,70 +1,88 @@
-# Health & AI module / 健康与 AI 模块
+# WellDay Health & AI / 健康与 AI
 
 ## English
 
-### Scope and ownership
+This feature implements Issue #8 plus real server-side OpenAI analysis and conversation. It follows the team's mobile-first WellDay UI from `c1a9bcc789008060c5fc28c7456747bc07911574`. Work belongs on `hmz-health-ai`; shared branches are not modified directly.
 
-This implements the fictional health-input flow associated with #8 and the user's additional requirement for real OpenAI analysis. It builds on `js-app-shell` snapshot `32813b9ba524805cf7c6555026f8c529a8c86807`.
+### Separate pages
 
-- WHOOP and Apple Health buttons load deterministic, synthetic 30-day fixtures. They do not authenticate or request device access. They are normalized demo records, not copies of either vendor's response schema.
-- Three fictional people illustrate a busy routine, a return to movement, and a steady active routine. WHOOP fixtures expose a recovery score and omit steps; Apple fixtures expose steps and omit the vendor recovery score.
-- Manual mode is a single fictional day. Blank metrics remain unknown, and a single day never creates a trend.
-- Users can decline health processing and continue to Explore. Consent is explicit, unchecked by default and revocable.
-- AI uses a genuine server-side OpenAI Responses API request, strict JSON Schema output and `store: false`. There is no fabricated success fallback. Timeouts, refusals, quota errors and missing keys are visible.
-- This module produces **activity preferences**, not actual events. Event collection, catalogue verification, eligibility checks and ranking remain owned by teammates. No named hospital, massage service, trip, physiotherapy provider or price is invented by AI.
+| Route | Purpose |
+| --- | --- |
+| `#/health` | Three clear entry points: collect, view, talk |
+| `#/health/collect` | Choose WHOOP / Apple Health / manual entry and save fictional data |
+| `#/health/data` | Read metric summaries, switch trends, inspect daily records |
+| `#/health/chat` | A dedicated chat with context, optional quick replies and an activity brief |
 
-Only three existing integration points changed: add the `health` route in `src/app.js`, add a navigation link in `appShell.js`, and load a scoped stylesheet in `index.html`. Profile/sign-in and Explore feature work remain separate.
+Collection does not send data to AI. A source choice edits a draft; **Load demo data** or **Save manual entry** validates and saves it in memory, then opens View data. Saving a new profile clears the previous conversation, applied brief and AI consent. The app asks for explicit consent on the chat page before sending a message. There is no automatic analysis when a page opens.
 
-### Run and configure
+WHOOP and Apple Health load deterministic synthetic 30-day records, not vendor API responses. No wearable login or device access occurs. Manual entry is one fictional day. Missing metrics remain null, and a single record does not create a trend. Profile and conversation state survive navigation, but clear on reload or **Clear demo**. Nothing is written to health-related localStorage, cookies, files or a database. The existing teammate-owned general preference storage is separate.
 
-Use Node 22+, create `.env.local` from the example without overwriting existing secrets, set `OPENAI_API_KEY`, then run `node server/index.js`. Open `http://127.0.0.1:4173/#/health`. No npm packages or database are required. `zsh start-demo.command` also looks for this Mac's existing Codex-bundled Node.
+### Run
 
-`OPENAI_MODEL` defaults to `gpt-4.1-mini`; choose a model your project can access that supports structured outputs. Restart after changing `.env.local`. The status endpoint verifies configuration presence, not key validity, billing status or actual model access. A response ID in a completed live analysis establishes that a call returned, not that the health interpretation is correct.
+Node.js 22+ is required; production code has no npm dependencies.
 
-The server binds to loopback by default. This is a local hackathon demo, not a public authenticated service. A static host alone cannot run `/api/health/*`. For teammate deployment, mount `analyzeHealth` in the chosen server environment and supply the key there; add authentication and per-user usage controls before exposing a paid API publicly.
+1. Create `.env.local` using `.env.example` as a reference, keeping any existing secrets.
+2. Add your OpenAI project key to `OPENAI_API_KEY`. A promotion code is not an API key. Redeem credits on the intended OpenAI project/account separately.
+3. Run `node server/index.js` and open `http://127.0.0.1:4173/#/health`.
+4. If that port is occupied, choose another, e.g. `PORT=48762 node server/index.js`.
 
-### Request contract
+`zsh start-demo.command` can use the existing Codex-bundled Node runtime on the task Mac. `OPENAI_MODEL` defaults to `gpt-4.1-mini` and can be set to an accessible model supporting strict structured outputs. Restart after changing `.env.local`. The status endpoint checks whether a key is configured, not whether it is valid, funded or allowed to use a model.
 
-`POST /api/health/analyze`, `Content-Type: application/json`, from the app's own origin. Maximum body: 40 KB. At most two analyses are in flight on the local server. The default upstream deadline is 25 seconds; the UI deadline is 32 seconds. No retries occur automatically.
+The server is loopback-only by default and does not serve secrets, server files or repository metadata. A static host alone cannot run the AI API. For public deployment, mount the handler in the team's chosen backend and add authentication and per-user usage limits. Do not expose a paid, unauthenticated API publicly.
+
+### API contract
+
+`POST /api/health/analyze` uses JSON, same-origin requests, a 40 KB body limit and at most two in-flight analyses on the local server. Upstream timeout: 25 seconds; UI timeout: 32 seconds. No automatic paid retries.
 
 ```js
 {
   profile: {
-    schemaVersion: '1.0',
-    isDemo: true,
-    source: 'whoop_demo', // 'apple_demo' or 'manual'
-    daily: [{
-      date: '2026-11-27',
-      sleepMinutes: 340,
-      restingHeartRateBpm: 75,
-      steps: null,
-      recoveryPercent: 42
-    }], // 1–30 unique dates; null means unknown
+    schemaVersion: '1.0', isDemo: true,
+    source: 'apple_demo', // 'whoop_demo' or 'manual'
+    daily: [{ date: '2026-11-27', sleepMinutes: 340,
+      restingHeartRateBpm: 75, steps: 4750, recoveryPercent: null }],
     checkIn: { energy: 'low', stress: 'high', notes: 'Fictional context only.' },
     preferences: { city: 'Bangkok', budgetTHB: 2500 }
   },
   consent: { aiProcessing: true },
-  answers: [{ question: 'A question from the first analysis', answer: 'A fictional answer' }]
+  answers: [], // original follow-up contract remains supported
+  message: 'What should I consider before choosing an activity?',
+  history: [
+    { role: 'user', content: 'I would like a relaxing afternoon.' },
+    { role: 'assistant', content: 'What kind of activity would you enjoy?' }
+  ]
 }
 ```
 
-City enum: `Bangkok`, `Phuket`, `Chiang Mai`, `Anywhere in Thailand`. Energy: `low`, `okay`, `high`. Stress: `low`, `moderate`, `high`. Budget `0` means free options only. Validation ranges are input sanity limits, not medical safety thresholds.
+Only `user` / `assistant` history roles are accepted. The current message is limited to 1,200 characters, history to the most recent eight messages of up to 4,000 characters each. History and notes are sent as untrusted data in the context, not as privileged system instructions. Failed or cancelled messages are excluded from future history. The UI shows at most 30 messages; **New conversation** clears the conversation while retaining the saved profile. Leaving during a request cancels it and keeps the message available to resend.
 
-The server strips unknown fields and sends descriptive summaries, check-in text, preferences and answers to OpenAI. It does not send fixture names, identifiers or the full daily history. Notes must still be fictional; this is not anonymization of arbitrary free text.
+A profile has 1–30 unique valid dates. Allowed cities: Bangkok, Phuket, Chiang Mai, Anywhere in Thailand. Energy: low / okay / high. Stress: low / moderate / high. Budget 0 means free activities only. Input sanity ranges are not medical safety thresholds.
 
-### Response and failure contract
+The server whitelists fields, strips fixture names and unknown fields, and sends descriptive final-seven-calendar-day metric summaries plus check-in, preferences, current message and recent history. The full daily history is not forwarded. Free-text notes must still be fictional; this is not anonymization of arbitrary text.
 
-Success returns `{ analysis, recommendationContext, evidence, meta }`.
+### Output and failure handling
 
-- `analysis`: summary, evidence-linked observations, suggestions, up to three optional follow-up questions, activity preferences and care guidance.
-- `evidence`: final-seven-calendar-day metric summaries, sample counts, earlier non-overlapping averages where available, and check-in context. These are descriptions, not clinical flags or validated risk scores.
-- `meta`: `provider`, `model`, `responseId`, `isDemoData`, `generatedAt`. `provider: 'openai'` is emitted only after a complete, validated upstream response. `provider: 'safety_guard'` means a local keyword check; no AI call occurred.
-- After follow-up answers, the model receives the updated request and the backend removes further follow-up questions to keep the demo bounded.
-- Errors return `{ error: { code, message } }` with an appropriate HTTP status. Examples: `INVALID_INPUT`, `API_KEY_MISSING`, `OPENAI_AUTH`, `OPENAI_LIMIT`, `AI_REFUSAL`, `INVALID_AI_RESPONSE`, `AI_TIMEOUT`, `NETWORK_ERROR`.
+Success: `{ analysis, recommendationContext, evidence, meta }`.
 
-### Recommendation handoff
+- `analysis`: conversational summary, optional evidence-linked observations/suggestions, follow-up questions, activity preferences and care guidance. Data notes are collapsed in the chat to keep replies readable.
+- `evidence`: descriptive metric averages, dates, sample counts and check-in context. These are not clinical risk scores.
+- `meta`: provider, model, response ID, generation time and demo-data flag. `provider: openai` is emitted only after a complete upstream response passes validation. A local urgent-wording interruption uses `provider: safety_guard` and does not call AI.
+- Errors return `{ error: { code, message } }`: missing key, authentication, rate/quota limits, refusal, malformed output, timeout and network failures are explicit. No fake AI fallback exists. Retry is an explicit user action.
 
-No event ranking is silently applied. The user reviews the activity brief and clicks **Use this activity brief**. A clone of this object is published:
+The OpenAI Responses API uses strict JSON Schema and `store: false`. Response shape, required fields, categories and evidence IDs are validated. `store: false` does not mean zero retention everywhere; OpenAI's own API policies apply.
+
+### Activity handoff
+
+The AI suggests activity types, not invented providers, events, prices or bookings. Catalogue collection, verified suitability and ranking remain teammate-owned. The user explicitly chooses **Use activity preferences** before an activity brief is published.
+
+```js
+import { getHealthRecommendationContext } from './health/page.js';
+const initialContext = getHealthRecommendationContext();
+window.addEventListener('health-profile:updated', event => {
+  const context = event.detail; // null revokes the prior preference override
+  // Feed into the existing ranking module; retain the complete activity catalogue.
+});
+```
 
 ```js
 {
@@ -73,70 +91,56 @@ No event ranking is silently applied. The user reviews the activity brief and cl
   categories: ['Mindfulness', 'Wellness'],
   interestTags: ['relaxation', 'beginner-friendly'],
   preferredIntensity: 'gentle', // 'moderate' or 'any'
-  avoid: ['A short activity constraint'],
+  avoid: ['A short suitability constraint'],
   requiresProfessionalClearance: false,
   careLevel: 'wellness', // or 'professional_review'
   explanation: 'A brief rationale'
 }
 ```
 
-```js
-import { getHealthRecommendationContext } from './health/page.js';
+Saving new health data, changing activity preferences, revoking consent, starting a new conversation or clearing the demo revokes the old applied context. The in-flight snapshot cannot be edited while a chat request is active. Export is a user-initiated JSON download of the activity brief only. An urgent response has no activity brief.
 
-// Read on mounting the teammate-owned recommendation component.
-const context = getHealthRecommendationContext();
+Use the existing activity category, tags, intensity, city and known price fields. Unknown prices do not establish affordability. A tag match does not establish medical appropriateness; enforce verified restrictions and professional clearance separately. Explore ranking is not reimplemented here.
 
-// Listen while mounted. Remove the listener when the component unmounts.
-window.addEventListener('health-profile:updated', event => {
-  const context = event.detail; // null means revoke/clear the previous preference override
-  // Feed context to the existing ranking module; preserve guest browsing and full catalogue access.
-});
-```
+### Demo and validation
 
-The existing activity fields (`category`, `interestTags`, `intensity`, `city`, `priceTHB`) can be compared to the brief. Teammates should enforce known suitability, professional clearance, location, budget and verified provider constraints. Do not treat a tag match as evidence of medical appropriateness. A null budget/price in an activity means unknown; it does not prove affordability. Urgent guidance returns `recommendationContext: null` and offers no activity handoff.
+1. Open Health, choose Collect data, select a demo source/person and load it.
+2. View data: switch the trend metric and optionally expand the daily records.
+3. Open AI conversation, consent and send a free-text message.
+4. Answer a quick reply or type another message; the next call includes recent context.
+5. Review/apply/export the activity brief for the teammate-owned recommendation module.
+6. Optionally type a fictional urgent phrase such as `chest pain` to show the local interruption. Start a new conversation afterward.
 
-Editing source/profile/preferences, changing follow-up answers, revoking consent, resetting or leaving via **Continue without health data** clears a previously applied context. Raw data and results are in memory, not localStorage, cookies, files or a database. Export is an explicit JSON download of the activity brief, not the raw profile. The server does not log request bodies or secrets. OpenAI's own API retention policies still apply; `store: false` does not mean zero retention everywhere.
+Run `node --test tests/*.test.js` for dependency-free backend tests. Optional browser QA is `node tests/browser-smoke.mjs` when Playwright and a browser are already available; `PLAYWRIGHT_MODULE` and `CHROME_EXECUTABLE` can point to existing installations. Do not install Playwright just to run the product. Browser success replies are explicitly labelled test fixtures and create no OpenAI charges. A live round trip still requires a valid funded key; inspect Response details for its returned response ID.
 
-### Demo walkthrough
+The prompt prohibits diagnosis, disease-risk scoring, treatment promises, invented facts and automatic post-surgery clearance. Output validation does not establish clinical accuracy. The conservative keyword guard is incomplete and can misread negation/history or miss unlisted wording. This demo is not clinical triage or a validated medical system.
 
-1. Open **Health & AI**. State clearly that wearable inputs are simulated and AI calls are real when configured.
-2. Choose WHOOP / Apple Health and Nok / Emma / Ploy. Show the source-specific metrics and 30-day snapshot.
-3. Optionally choose **Fill it in** and change fictional values. Show that unknown metrics can be blank.
-4. Read the consent statement, tick it and choose **Ask AI to make sense of it**.
-5. Show the explanation and its evidence labels; answer a follow-up and choose **Update with my answers**.
-6. Review the activity brief; apply or export it for the teammate-owned catalogue module. **Browse all activities** still shows all sample activities; it does not claim this branch has implemented personalized ranking.
-7. Optionally type the fictional phrase `chest pain` to demonstrate the local safety interruption. Reset before the next person.
-
-### Safety and verification limits
-
-The prompt prohibits diagnoses, disease-risk scoring, treatment promises, invented facts and automatic post-surgery clearance. Output shape and evidence IDs are checked, but semantic medical correctness is not guaranteed. The keyword guard is deliberately conservative and incomplete: negation/history can yield false alarms; unlisted or multilingual wording can be missed. No clinical triage, diagnosis, validated disease rule or clinical validation is claimed.
-
-Automated tests use upstream stubs. They cover contracts, missing data, follow-ups, failures, urgent interruptions and HTTP isolation; a live call still requires a valid funded project key. Browser QA should additionally exercise consent, manual errors, reset during a pending request, navigation and a 375px viewport.
-
-Official references: [OpenAI quickstart](https://developers.openai.com/api/docs/quickstart), [structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [model support](https://developers.openai.com/api/docs/models/gpt-4.1-mini), [WHOOP integration overview](https://developer.whoop.com/docs/developing/overview/), [HealthKit authorization](https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data), [Thailand government emergency contacts](https://thailand.go.th/public/useful-information-detail/009-017).
+Official references: [OpenAI quickstart](https://developers.openai.com/api/docs/quickstart), [structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [WHOOP overview](https://developer.whoop.com/docs/developing/overview/), [HealthKit authorization](https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data), [Thailand government emergency contacts](https://thailand.go.th/public/useful-information-detail/009-017).
 
 ## 中文
 
-### 已实现的内容
+本模块对应 Issue #8，并加入真实 OpenAI 对话。视觉和应用外壳沿用队友最新的 WellDay 版本；开发分支为 `hmz-health-ai`，不直接修改共享分支。
 
-本模块基于 `js-app-shell`，对应健康资料任务 #8，并加入本次要求的真实 OpenAI 调用。WHOOP 和 Apple 健康加载可重复生成的 30 天虚构数据，不连接设备；手动填写只代表一天，空值不变成零，也不会伪造趋势。用户先明确同意，再发送摘要、虚构描述和追问答案给 OpenAI；密钥留在服务端。
+### 三个独立入口
 
-API 返回解释、依据、追问和活动需求，不编造真实医院、活动、价格或预约。队友负责活动目录、适合性判断和排序。用户点击 **Use this activity brief** 后，才通过 `health-profile:updated` 事件发布需求；`getHealthRecommendationContext()` 可读取当前需求。修改资料、修改追问答案、撤回同意或重置会清空之前的需求。事件的 `null` 表示撤回，推荐模块应恢复普通偏好排序。
+- **Collect data / 收集数据**：选择模拟 WHOOP、Apple 健康或手动填写，保存后进入数据页。这里不调用 AI。
+- **View data / 查看数据**：只展示数据摘要、趋势切换和每日记录，不混入填写表单或聊天。
+- **AI conversation / AI 对话**：聊天气泡、消息输入、可选快捷回答、数据上下文和活动需求摘要。
 
-### 启动与密钥
+WHOOP / Apple 健康使用 30 天虚构数据，不连接真实设备；手动填写代表一天，空值保留为未知，不伪造趋势。资料和对话保存在本次页面会话的内存中，切换页面仍保留，刷新或 Clear demo 清空。保存新的资料会清空旧对话及需求，并重新请求 AI 处理同意。New conversation 只清空对话，不删除已保存的资料。
 
-无需安装 npm 包。使用 Node.js 22+，参照 `.env.example` 创建 `.env.local`（保留已有配置），填写 `OPENAI_API_KEY`，运行 `node server/index.js`，打开 `http://127.0.0.1:4173/#/health`。这台 Mac 也可运行 `zsh start-demo.command`。修改密钥后需要重启。兑换码不是 API Key。
+### API 与密钥
 
-`/api/health/status` 只检查是否填了密钥，不验证密钥、额度或模型权限。完成真实调用后，Analysis details 会显示上游 response ID。前端静态托管不能运行 AI 后台；队友部署时要把 `analyzeHealth` 接到所选后台，并配置服务器环境变量。本地默认仅监听本机；公开服务还需要认证和每用户额度控制。
+参照 `.env.example` 配置本地 `.env.local`，填写自己的 `OPENAI_API_KEY`，然后运行 `node server/index.js`。无需安装 npm 包。默认地址为 `http://127.0.0.1:4173/#/health`；端口占用时可设置其他 `PORT`。兑换码是额度，不是 API Key；兑换与密钥创建仍需在 OpenAI 平台完成。修改密钥后需要重启。
 
-### 交接接口
+请求格式见上方英文示例。聊天接口仍为 `POST /api/health/analyze`；新增 `message` 和 `history`，最多发送最近 8 条对话。用户同意后才会发送虚构摘要、补充描述和聊天内容。密钥留在后台；完整每日记录不发送给模型。缺密钥、超时、拒绝和额度问题都会明确提示，不显示假成功。
 
-完整请求与响应格式见上方英文示例。核心接口为 `POST /api/health/analyze`；必须包含 `profile.isDemo: true` 和 `consent.aiProcessing: true`。输入中 `null` 代表未知，预算 `0` 代表仅免费活动。响应包含 `analysis`、`recommendationContext`、`evidence` 和 `meta`。`provider: openai` 表示真实上游响应；`safety_guard` 表示本地安全关键词提示，没有调用 AI。
+### 给推荐模块的交接
 
-活动需求包含泰国城市、预算、既有类别、兴趣标签、强度、需回避事项、是否需要专业人士确认等，不含原始健康记录。队友可对照活动的 `category`、`interestTags`、`intensity`、`city`、`priceTHB` 做匹配；标签匹配不能证明活动具有医疗适合性。本分支不改 Explore 排序，也不实现预约。
+用户点击 Use activity preferences 后才通过 `health-profile:updated` 发布需求；`getHealthRecommendationContext()` 可读取当前需求，`null` 表示撤回。需求包含城市、预算、类别、兴趣、强度、需回避事项和是否需要专业确认，不含原始健康记录。保存新数据、修改活动偏好、撤回同意或清空对话都会撤回旧需求。
 
-### 演示与限制
+活动目录、真实机构核验、适合性判断和排序由队友负责，本模块不重写 Explore 排序，也不生成真实医院、活动、价格或预约。AI 输出没有临床验证；安全关键词提醒也不是完整医疗分诊。
 
-选择虚构人物和来源 → 查看数据 → 同意 AI 处理 → 真实分析 → 回答追问 → 更新分析 → 审阅并应用/导出活动需求。API 缺密钥、超时、拒绝、额度不足都会明确提示，没有假成功兜底。OpenAI 本身的数据保留政策仍适用。
+### 测试
 
-运行 `node --test tests/*.test.js` 做自动测试；这些测试使用模拟 API 响应，不产生费用，也不等于已验证真实调用。关键词安全提示不是完整医疗分诊，可能误报或漏报；AI 解释也没有临床验证。页面只提供健康信息和活动偏好，不作诊断或治疗承诺。疑似紧急情况会停止活动匹配。
+`node --test tests/*.test.js` 使用模拟上游响应，不产生真实费用。有现成 Playwright 环境时还可运行 `tests/browser-smoke.mjs`。模拟测试通过不等于已完成真实 OpenAI 调用；实际联调需要有效且有额度的项目密钥。

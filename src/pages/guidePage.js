@@ -11,3 +11,4 @@ export function renderGuidePage() {
       <p class="demo-caption">This guide is an independent section and does not require sign-in.</p>
     </section>`;
 }
+

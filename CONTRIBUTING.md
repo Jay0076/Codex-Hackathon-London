@@ -197,3 +197,5 @@ git push --force-with-lease    # ใช้ได้เฉพาะบน feature
 - ห้าม commit ข้อมูลลับ API key โทเค็น ไฟล์ `.env` หรือการตั้งค่าส่วนตัวเด็ดขาด
 - ไม่ commit โฟลเดอร์ dependency (เช่น `node_modules/`) หรือไฟล์ build ให้ใช้ `.gitignore` ช่วยกรอง
 - ตรวจสอบว่าโปรเจกต์รันได้ก่อนขอรีวิว
+
+

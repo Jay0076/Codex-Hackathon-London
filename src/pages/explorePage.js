@@ -1,63 +1,90 @@
 import { demoActivities } from '../data/demoActivities.js';
+import { getVisibleActivities } from '../data/activitySelector.js';
 import { renderActivityCard } from '../components/activityCard.js';
 import { renderMapPanel } from '../components/mapPanel.js';
 
-export function renderExplorePage() {
+const categories = ['All', 'Movement', 'Mindfulness', 'Food', 'Wellness'];
+
+export function renderExplorePage({ preferences, state }) {
+  const activities = getVisibleActivities(preferences, state);
+  const hasPreferences = Boolean(preferences?.interests?.length);
+  const activeFilters = Object.entries(state.filters).filter(([key, value]) => !['radius', 'area'].includes(key) && value !== 'any').length;
+  const mapMarkup = renderMapPanel(activities);
+
   return `
     <section class="page-wrap explore-page">
+      <div class="mobile-kicker"><span class="kicker-spark">✳</span> WELLNESS, YOUR WAY</div>
       <div class="hero-row">
         <div>
-          <div class="eyebrow"><span class="eyebrow-line"></span>YOUR WELLNESS, YOUR WAY</div>
+          <div class="eyebrow"><span class="eyebrow-line"></span>THOUGHTFUL THINGS TO DO IN THAILAND</div>
           <h1>Find your next<br /><em>good day.</em></h1>
-          <p class="hero-copy">Discover thoughtful ways to feel well — from movement and mindful moments to nourishing food and local experiences.</p>
+          <p class="hero-copy">Movement, mindful moments, nourishing food and local wellness experiences — all in one place.</p>
         </div>
         <div class="hero-side-note"><span class="sun-mark">✳</span><span>Made for curious<br />locals & travellers</span></div>
       </div>
 
+      <a class="personalise-banner ${hasPreferences ? 'has-preferences' : ''}" href="#/profile" data-route="profile">
+        <span class="personalise-icon">${hasPreferences ? '✓' : '✳'}</span>
+        <span class="personalise-copy"><strong>${hasPreferences ? 'Your picks are personalised' : 'A little more you, a little less scrolling'}</strong><small>${hasPreferences ? `${preferences.interests.length} interests saved on this device` : 'Choose a few interests for tailored activity picks'}</small></span>
+        <span class="personalise-arrow">${hasPreferences ? 'Edit' : 'Set my picks'} <b>→</b></span>
+      </a>
+
       <div class="explore-controls">
-        <div class="location-control">
-          <span class="control-icon">⌖</span>
-          <div><small>EXPLORE NEAR</small><button class="text-button" type="button">Choose a location <span>⌄</span></button></div>
-        </div>
-        <div class="control-divider"></div>
-        <div class="radius-control"><small>SEARCH RADIUS</small><button class="text-button" type="button">Within 10 km <span>⌄</span></button></div>
-        <button class="location-button" type="button"><span>◎</span> Use my location</button>
+        <label class="location-control"><span class="control-icon">⌖</span><span class="control-copy"><small>EXPLORE NEAR</small><select data-area aria-label="Choose an area"><option value="all">${state.sampleLocation ? 'Demo District' : 'Choose an area'}</option><option value="demo">Demo District</option></select></span></label>
+        <label class="radius-control"><span class="control-copy"><small>SEARCH RADIUS</small><select data-radius aria-label="Choose search radius"><option value="5" ${state.filters.radius === '5' ? 'selected' : ''}>Within 5 km</option><option value="10" ${state.filters.radius === '10' ? 'selected' : ''}>Within 10 km</option><option value="20" ${state.filters.radius === '20' ? 'selected' : ''}>Within 20 km</option><option value="any" ${state.filters.radius === 'any' ? 'selected' : ''}>Any distance</option></select></span></label>
+        <button class="location-button ${state.sampleLocation ? 'is-on' : ''}" type="button" data-use-location><span>◎</span><span class="location-button-label">${state.sampleLocation ? 'Demo location on' : 'Use my location'}</span></button>
       </div>
 
       <div class="section-head">
-        <div><div class="eyebrow small-eyebrow">A LITTLE SOMETHING FOR YOU</div><h2>Explore activities <span class="count">${demoActivities.length}</span></h2></div>
+        <div><div class="eyebrow small-eyebrow">${hasPreferences ? 'PICKED FOR YOUR INTERESTS' : 'EXPLORE AT YOUR OWN PACE'}</div><h2>${hasPreferences ? 'Recommended for you' : 'Explore activities'} <span class="count">${activities.length}</span></h2></div>
         <div class="view-switch" role="group" aria-label="Choose activity view">
-          <button class="view-button is-selected" data-view="list" type="button"><span>☷</span> List</button>
-          <button class="view-button" data-view="map" type="button"><span>⌖</span> Map</button>
+          <button class="view-button ${state.view === 'list' ? 'is-selected' : ''}" data-view="list" type="button"><span>☷</span> List</button>
+          <button class="view-button ${state.view === 'map' ? 'is-selected' : ''}" data-view="map" type="button"><span>⌖</span> Map</button>
         </div>
       </div>
 
       <div class="filter-row">
         <div class="category-filters" role="group" aria-label="Filter by category">
-          <button class="category-chip is-active" data-category="All" type="button">All activities</button>
-          <button class="category-chip" data-category="Movement" type="button">Movement</button>
-          <button class="category-chip" data-category="Mindfulness" type="button">Mindfulness</button>
-          <button class="category-chip" data-category="Food" type="button">Food</button>
-          <button class="category-chip" data-category="Wellness" type="button">Wellness</button>
-          <button class="filter-more" type="button">＋ Filters</button>
+          ${categories.map((category) => `<button class="category-chip ${state.category === category ? 'is-active' : ''}" data-category="${category}" type="button">${category === 'All' ? 'All activities' : category}</button>`).join('')}
+          <button class="filter-more" type="button" data-open-filters>＋ <span>Filters</span>${activeFilters ? `<i>${activeFilters}</i>` : ''}</button>
         </div>
-        <label class="sort-control"><span>Sort</span><select aria-label="Sort activities"><option>For you</option><option>Nearest</option><option>Starting soon</option><option>Most popular</option><option>Price: low to high</option></select><b>⌄</b></label>
+        <label class="sort-control"><span>Sort</span><select data-sort aria-label="Sort activities"><option value="forYou" ${state.sort === 'forYou' ? 'selected' : ''}>${hasPreferences ? 'For you' : 'Featured'}</option><option value="nearest" ${state.sort === 'nearest' ? 'selected' : ''}>Nearest</option><option value="soonest" ${state.sort === 'soonest' ? 'selected' : ''}>Starting soon</option><option value="popular" ${state.sort === 'popular' ? 'selected' : ''}>Most popular</option><option value="price" ${state.sort === 'price' ? 'selected' : ''}>Price: low to high</option></select><b>⌄</b></label>
       </div>
 
-      <div class="content-layout">
-        <section class="results-area" data-results>
-          <div class="results-note"><span class="results-dot"></span>Showing all sample activities <span class="note-separator">·</span> Demo content</div>
-          <div class="event-grid">${demoActivities.map(renderActivityCard).join('')}</div>
+      <div class="content-layout ${state.view === 'map' ? 'map-only' : ''}">
+        <section class="results-area" data-results ${state.view === 'map' ? 'hidden' : ''}>
+          <div class="results-note"><span class="results-dot"></span>${hasPreferences ? 'All activities · Ranked around your interests' : 'All sample activities'} <span class="note-separator">·</span> Demo content</div>
+          ${activities.length ? `<div class="event-grid">${activities.map((activity, index) => renderActivityCard(activity, index, { reason: activity.matchReason })).join('')}</div>` : `<div class="empty-state"><span>✳</span><strong>No activities match those filters.</strong><button type="button" data-clear-filters>Clear filters</button></div>`}
         </section>
-        <div class="map-view-wrap" data-map hidden>
-          ${renderMapPanel(demoActivities)}
-          <div class="map-side-caption"><strong>Find your kind of well.</strong><span>Activity pins are illustrative. Choose a location to explore nearby.</span></div>
+        <div class="map-view-wrap" data-map ${state.view !== 'map' ? 'hidden' : ''}>
+          ${mapMarkup}
+          <div class="map-side-caption"><strong>Find your kind of well.</strong><span>Illustrative map · sample activity locations</span></div>
         </div>
         <aside class="map-aside">
-          ${renderMapPanel(demoActivities)}
+          ${mapMarkup}
           <div class="map-aside-bottom"><div><span class="aside-kicker">A NEW WAY TO EXPLORE</span><strong>Good things<br />are closer than<br />you think.</strong></div><a href="#/guide" data-route="guide">Explore the guide <span>↗</span></a></div>
         </aside>
       </div>
-      <div class="placeholder-banner"><span class="banner-icon">✳</span><span><strong>Local knowledge makes this better.</strong> Event details and place names shown here are sample placeholders for the Thailand team to verify.</span></div>
+      <div class="placeholder-banner"><span class="banner-icon">✳</span><span><strong>Local knowledge makes this better.</strong> Event details and place names are fictional placeholders for the Thailand team to verify.</span></div>
+
+      <div class="sheet-overlay" data-filter-sheet hidden>
+        <button class="sheet-backdrop" type="button" data-close-filters aria-label="Close filters"></button>
+        <section class="filter-sheet" role="dialog" aria-modal="true" aria-labelledby="filter-title">
+          <div class="sheet-handle"></div><div class="sheet-heading"><div><span class="aside-kicker">MAKE IT YOUR KIND OF DAY</span><h2 id="filter-title">Filter activities</h2></div><button type="button" class="sheet-close" data-close-filters aria-label="Close filters">×</button></div>
+          <div class="filter-fields">
+            ${selectField('date', 'When', [['any','Any time'],['today','Today'],['week','Coming up']], state.filters.date)}
+            ${selectField('price', 'Price', [['any','Any price'],['free','Free'],['paid','Paid or pay at venue']], state.filters.price)}
+            ${selectField('intensity', 'Activity intensity', [['any','Any intensity'],['gentle','Gentle'],['moderate','Moderate'],['high','High']], state.filters.intensity)}
+            ${selectField('setting', 'Setting', [['any','Indoor or outdoor'],['indoor','Indoor'],['outdoor','Outdoor']], state.filters.setting)}
+            ${selectField('language', 'Language', [['any','Any language'],['english','English'],['thai','Thai']], state.filters.language)}
+          </div>
+          <div class="sheet-actions"><button class="clear-button" type="button" data-clear-filters>Clear all</button><button class="primary-button" type="button" data-apply-filters>Show ${activities.length} activities <span>→</span></button></div>
+        </section>
+      </div>
     </section>`;
 }
+
+function selectField(name, label, options, selectedValue = 'any') {
+  return `<label class="filter-field"><span>${label}</span><select name="${name}">${options.map(([value, text]) => `<option value="${value}" ${selectedValue === value ? 'selected' : ''}>${text}</option>`).join('')}</select></label>`;
+}
+

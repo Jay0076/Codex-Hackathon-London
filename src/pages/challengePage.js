@@ -25,3 +25,4 @@ export function renderChallengePage() {
       <p class="demo-caption">Challenge progress and rewards are visual demo states.</p>
     </section>`;
 }
+

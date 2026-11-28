@@ -11,3 +11,4 @@ if [[ ! -x "$picca_node" ]]; then
   exit 1
 fi
 exec "$picca_node" server/index.js
+
