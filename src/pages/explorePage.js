@@ -1,3 +1,4 @@
+import './bangkokCalendar.js';
 import { demoActivities } from '../data/demoActivities.js';
 import { getVisibleActivities } from '../data/activitySelector.js';
 import { renderActivityCard } from '../components/activityCard.js';
@@ -23,7 +24,8 @@ export function renderExplorePage({ preferences, user, state }) {
         <div class="hero-side-note"><span class="sun-mark">✳</span><span>Made for curious<br />locals & travellers</span></div>
       </div>
 
-      <iframe title="Bangkok activity calendar and list" src="/calendar.html" style="display:block;width:100%;height:clamp(560px,80vh,840px);border:0;border-radius:16px;margin:20px 0"></iframe>
+      <link rel="stylesheet" href="/src/pages/bangkokCalendar.css">
+      <bangkok-calendar></bangkok-calendar>
 
       <a class="personalise-banner ${hasPreferences ? 'has-preferences' : ''}" href="#/profile" data-route="profile">
         <span class="personalise-icon">${hasPreferences ? '✓' : '✳'}</span>
