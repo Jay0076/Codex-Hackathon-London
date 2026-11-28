@@ -1,3 +1,5 @@
+import { activityGuestButton } from './activityGuests.js';
+
 const categoryIcons = {
   Movement: '↗',
   Mindfulness: '✳',
@@ -26,6 +28,8 @@ export function renderActivityCard(activity, index = 0, match = null) {
         <p>${activity.description}</p>
       ${match?.reason ? `<div class="recommendation-reason"><span>✳</span> ${match.reason}</div>` : ''}
         <div class="event-meta"><span class="meta-place">⌖ ${activity.placeName}</span><span class="event-price ${activity.pricingMode === 'free' ? 'free' : ''}">${price}</span></div>
+        ${activityGuestButton(activity)}
       </div>
     </article>`;
 }
+
