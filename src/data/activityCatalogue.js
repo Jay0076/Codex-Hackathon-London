@@ -1,6 +1,7 @@
 import { demoActivities } from './demoActivities.js';
 import { setCommunityActivities } from './communityActivities.js';
 import { activityStartDate, activityEndDate, dayKey } from './activitySchedule.js';
+import { normalizeActivityCategory } from './activityCategories.js';
 
 export function sourceWebsite(value) {
   try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) ? url.href : null; }
@@ -14,7 +15,7 @@ export function normalizeCatalogueActivity(record) {
   if (!validDate(record.startDate) || !validDate(record.endDate) || record.startDate && record.endDate && record.endDate < record.startDate) throw new Error('Invalid catalogue dates');
   const description = record.description || 'Open the provider listing for the full activity description and current availability.';
   return {
-    ...record, isDemo: false, sourceKind: 'catalogue', organizerId: null,
+    ...record, category: normalizeActivityCategory(record.category), isDemo: false, sourceKind: 'catalogue', organizerId: null,
     startsAt: null, endsAt: null, startDate: record.startDate || null, endDate: record.endDate || null,
     timeZone: record.timeZone || null, city: record.city || '', placeName: record.place || 'Venue not listed',
     description, about: description, address: [record.place, record.city].filter(Boolean).join(', ') || 'Location not listed by the provider.',
