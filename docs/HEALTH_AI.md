@@ -2,9 +2,11 @@
 
 ## English
 
-This feature implements Issue #8 plus real server-side OpenAI analysis and conversation. It integrates with the team's WellDay main at `7b3b3b16b06f760153316e1043b6a09ab03c17cc`, preserving community, messages, demo sign-in and the current shared styles. Work belongs on `hmz-health-ai`; shared branches are not modified directly.
+This feature implements Issue #8 plus real server-side OpenAI analysis and conversation. It integrates with the team's WellDay main at `9df2d1acc5db44dfb56301824315ce8c365da611`, preserving community, messages, demo sign-in and the current shared styles. Work belongs on `hmz-health-ai`; shared branches are not modified directly.
 
 The heart shortcut in the header opens Health; the five existing primary navigation items remain unchanged. Health and community each dispose their own page listeners when navigating away. The AI server reuses the main branch's public-file handler, so community images and seekable video work alongside the health API with the same secret-file restrictions.
+
+The activity guest-list dialog and calendar support from PR #16 are retained. Community, guest-list and health styles load together. Explore cards keep one guest-list button plus their image/title links to the activity detail page; the health server also serves the exact public calendar/catalogue paths. The optional browser checks cover the new dialog and its Escape/focus behavior before opening the detail page.
 
 ### Separate pages
 
@@ -115,7 +117,7 @@ Use the existing activity category, tags, intensity, city and known price fields
 5. Review/apply/export the activity brief for the teammate-owned recommendation module.
 6. Optionally type a fictional urgent phrase such as `chest pain` to show the local interruption. Start a new conversation afterward.
 
-Run `node --test tests/*.test.js` for dependency-free backend tests. Optional browser QA is `node tests/browser-smoke.mjs` when Playwright and a browser are already available; `PLAYWRIGHT_MODULE` and `CHROME_EXECUTABLE` can point to existing installations. Do not install Playwright just to run the product. Browser success replies are explicitly labelled test fixtures and create no OpenAI charges. A live round trip still requires a valid funded key; inspect Response details for its returned response ID.
+Run `node --test tests/*.test.js tests/*.test.mjs` for dependency-free health, community and guest-list tests; `npm test` runs the same suites when npm is available. Optional browser QA is `node tests/browser-smoke.mjs` when Playwright and a browser are already available; `PLAYWRIGHT_MODULE` and `CHROME_EXECUTABLE` can point to existing installations. Do not install Playwright just to run the product. Browser success replies are explicitly labelled test fixtures and create no OpenAI charges. A live round trip still requires a valid funded key; inspect Response details for its returned response ID.
 
 The prompt prohibits diagnosis, disease-risk scoring, treatment promises, invented facts and automatic post-surgery clearance. Output validation does not establish clinical accuracy. The conservative keyword guard is incomplete and can misread negation/history or miss unlisted wording. This demo is not clinical triage or a validated medical system.
 
@@ -125,9 +127,11 @@ Official references: [OpenAI quickstart](https://developers.openai.com/api/docs/
 
 ## 中文
 
-本模块对应 Issue #8，并加入真实 OpenAI 对话。已适配 main 的 `7b3b3b16b06f760153316e1043b6a09ab03c17cc`，保留社区、消息、模拟登录与最新公共样式；开发分支为 `hmz-health-ai`，不直接修改共享分支。
+本模块对应 Issue #8，并加入真实 OpenAI 对话。已适配 main 的 `9df2d1acc5db44dfb56301824315ce8c365da611`，保留社区、消息、模拟登录与最新公共样式；开发分支为 `hmz-health-ai`，不直接修改共享分支。
 
 顶部爱心快捷入口打开健康页面，原来的五个主导航保持不变。离开页面时，健康与社区分别清理自己的监听和请求。AI 服务器复用 main 的公共文件服务，同时支持社区图片、视频拖动播放和健康接口，密钥与后台文件仍不对外提供。
+
+同时保留 PR #16 的活动名单弹窗和日历支持，加载社区、名单及健康三组样式。Explore 卡片保留一个名单按钮以及图片、标题到详情页的跳转；健康服务器支持日历和指定的公开活动数据路径。浏览器检查同步覆盖名单弹窗、Escape 关闭和焦点返回。
 
 ### 三个独立入口
 
@@ -151,4 +155,4 @@ WHOOP / Apple 健康使用 30 天虚构数据，不连接真实设备；手动�
 
 ### 测试
 
-`node --test tests/*.test.js` 使用模拟上游响应，不产生真实费用。有现成 Playwright 环境时还可运行 `tests/browser-smoke.mjs`。模拟测试通过不等于已完成真实 OpenAI 调用；实际联调需要有效且有额度的项目密钥。
+`node --test tests/*.test.js tests/*.test.mjs` 运行健康、社区和名单全部回归测试，使用模拟上游响应，不产生真实费用；有 npm 时，`npm test` 运行相同测试。有现成 Playwright 环境时还可运行 `tests/browser-smoke.mjs`。模拟测试通过不等于已完成真实 OpenAI 调用；实际联调需要有效且有额度的项目密钥。

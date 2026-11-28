@@ -206,4 +206,3 @@ test('urgent current messages and user history pause AI, while quoted assistant 
   const body = requestFixture(); body.history = [{ role: 'assistant', content: 'If you develop chest pain, seek urgent help.' }];
   assert.equal(hasUrgentLanguage(validateRequest(body)), false);
 });
-

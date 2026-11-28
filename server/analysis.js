@@ -134,4 +134,3 @@ export async function analyzeHealth(body, { apiKey = process.env.OPENAI_API_KEY,
     throw new ApiError(502, 'NETWORK_ERROR', 'The server could not reach OpenAI. Check the connection and try again.');
   } finally { clearTimeout(timer); }
 }
-

@@ -12,4 +12,3 @@ export function responseFixture(analysis = analysisFixture(), changes = {}) {
   return { id: 'resp_test_fixture_only', status: 'completed', model: 'test-model', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(analysis) }] }], ...changes };
 }
 export const fakeResponse = value => new Response(JSON.stringify(value), { status: 200, headers: { 'Content-Type': 'application/json' } });
-

@@ -31,4 +31,3 @@ export function createDemoProfile(personaId = 'nok', source = 'whoop_demo') {
     preferences: { city: person.city, budgetTHB: 2500 },
   };
 }
-

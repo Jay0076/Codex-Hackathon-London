@@ -57,4 +57,3 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   });
   server.listen(port, host, () => console.log(`Wellness demo: http://${host}:${server.address().port}/#/health\nOpenAI: ${process.env.OPENAI_API_KEY?.trim() ? 'configured' : 'add OPENAI_API_KEY to .env.local and restart'}`));
 }
-

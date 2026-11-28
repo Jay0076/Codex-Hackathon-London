@@ -90,4 +90,3 @@ export function makeRecommendationContext(profile, analysis) {
     explanation: analysis.activityPreferences.explanation,
   };
 }
-
