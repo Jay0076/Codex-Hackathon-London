@@ -15,11 +15,35 @@ The activity guest-list dialog and calendar support from PR #16 are retained. Co
 | `#/health` | Three clear entry points: collect, view, talk |
 | `#/health/collect` | Choose WHOOP / Apple Health / manual entry and save fictional data |
 | `#/health/data` | Read metric summaries, switch trends, inspect daily records |
-| `#/health/chat` | A dedicated chat with context, optional quick replies and an activity brief |
+| `#/health/chat` | Compact assistant home with three entry cards |
+| `#/health/chat/insights` | Standalone health report and its analysis action |
+| `#/health/chat/events` | Catalogue matches, with a direct action to generate them |
+| `#/health/chat/conversation` | Conversation with snapshot and report context |
 
-Collection does not send data to AI. A source choice edits a draft; **Load demo data** or **Save manual entry** validates and saves it in memory, then opens View data. Saving a new profile clears the previous conversation, applied brief and AI consent. The app asks for explicit consent on the chat page before sending a message. There is no automatic analysis when a page opens.
+Collection does not send data to AI. A source choice edits a draft; **Load demo data** or **Save manual entry** validates and saves it in memory, then opens View data. Saving a new profile clears the previous conversation, applied brief and AI consent. The consent checkbox on each AI feature page covers explicit requests for health insights and conversation messages. **Analyze my data** runs a standalone assessment through the existing validated analysis endpoint, without inserting a synthetic user message into the conversation. The three feature pages share session data, reports and consent. A compact navigation lets users switch directly; returning to the assistant home shows only the three entry cards. Feature navigation uses hash routes so browser Back works. There is no automatic analysis when a page opens.
 
 WHOOP and Apple Health load deterministic synthetic 30-day records, not vendor API responses. No wearable login or device access occurs. Manual entry is one fictional day. Missing metrics remain null, and a single record does not create a trend. Profile and conversation state survive navigation, but clear on reload or **Clear demo**. Nothing is written to health-related localStorage, cookies, files or a database. The existing teammate-owned general preference storage is separate.
+
+### Richer data collection
+
+The optional daily schema now supports ten indicators, grouped into sleep/recovery, heart/breathing/temperature, and movement. Each wearable-style fixture provides nine; WHOOP demo leaves steps unknown and Apple demo leaves the WHOOP score unknown. These synthetic fields are not a promise of actual device compatibility.
+
+| Evidence ID | Optional daily field | Unit |
+| --- | --- | --- |
+| `hrv` | `hrvMs` | milliseconds, method labelled by source |
+| `spo2` | `bloodOxygenPercent` | percent |
+| `respiration` | `respiratoryRate` | breaths/minute |
+| `temperature` | `skinTempDeviationC` | Celsius deviation from personal baseline |
+| `active` | `activeMinutes` | minutes/day |
+| `efficiency` | `sleepEfficiencyPercent` | percent |
+
+The original `sleepMinutes`, `restingHeartRateBpm`, `steps` and `recoveryPercent` remain supported. New fields are optional under schema version 1.0. Old payloads remain valid and absent readings remain null. Input bounds detect unit mistakes, not medical safety or clinical thresholds. Skin-temperature deviation is not an absolute body-temperature reading.
+
+HRV labels distinguish [WHOOP RMSSD](https://support.whoop.com/s/article/Heart-Rate-Variability-HRV-Insights-WHOOP-Metrics?language=en_US) from [HealthKit SDNN](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/heartratevariabilitysdnn). Manual readings use an unspecified method. The assistant compares personal baselines within a source, not different HRV methods.
+
+Optional check-in fields are `sleepQuality` (poor/okay/good), `mood` (low/neutral/positive), `discomfortScore` (0–10) and `activityRestrictions` (up to 600 characters). Omitted selections and discomfort remain null; restrictions default to an empty string. The check-in and metric summaries reach the existing AI endpoint. Urgent wording in restrictions also triggers the local guard.
+
+Manual entry uses collapsible groups. The data page keeps three summary cards visible, folds additional metrics under **More health indicators**, and uses a metric selector for all available trends. The records table includes all supplied indicators. Synthetic data loading still requires an explicit action and does not automatically call AI.
 
 ### Run
 
@@ -79,7 +103,7 @@ Each request restricts the schema's evidence-ID enum to supplied data and requir
 
 ### Activity handoff
 
-The AI suggests activity types, not invented providers, events, prices or bookings. Catalogue collection, verified suitability and ranking remain teammate-owned. The user explicitly chooses **Use activity preferences** before an activity brief is published.
+The AI suggests activity types, not invented providers, events, prices or bookings. The AI page uses these preferences to shortlist up to three existing records from `getCommunityActivities()`, with matching reasons and links to the existing event detail pages. **Use activity preferences** remains an explicit action before publishing a brief to other pages. Catalogue maintenance remains with the event team.
 
 ```js
 import { getHealthRecommendationContext } from './health/page.js';
@@ -106,7 +130,9 @@ window.addEventListener('health-profile:updated', event => {
 
 Saving new health data, changing activity preferences, revoking consent, starting a new conversation or clearing the demo revokes the old applied context. The in-flight snapshot cannot be edited while a chat request is active. Export is a user-initiated JSON download of the activity brief only. An urgent response has no activity brief.
 
-Use the existing activity category, tags, intensity, city and known price fields. Unknown prices do not establish affordability. A tag match does not establish medical appropriateness; enforce verified restrictions and professional clearance separately. Explore ranking is not reimplemented here.
+The shortlist requires an upcoming date, a matching category or tag, known gentle/moderate intensity within the requested level, and a free or known affordable price. Real in-person venues must match the selected city; online events may cross cities. The shared fictional Demo City records are allowed only as labelled demo examples, with an explicit unverified-city note. Unknown prices, unknown intensity, expired events, urgent results, professional review, and required medical clearance do not yield recommendations. A tag match does not establish medical appropriateness. Free-text restrictions are displayed for review and are not treated as verified provider restrictions. Explore ranking is unchanged.
+
+The standalone health report shows the AI summary, evidence-linked observations, general next steps and care guidance. Evidence badges include recorded averages and personal baselines where available. Vendor recovery-score observations use a factual server-side template, preventing invented clinical bands or claims about healing, bodily stress or activity readiness. A subsequent chat request includes the report as bounded assistant context, so the user can ask about a specific finding. Chat replies can update the event preferences; a reply requiring professional review also replaces the visible report with that warning. Reports and matches are cleared when data or preferences change or consent is revoked. New conversation clears chat while retaining the snapshot report; an urgent/professional-review report continues to block event recommendations.
 
 ### Demo and validation
 

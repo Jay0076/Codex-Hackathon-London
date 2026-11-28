@@ -25,7 +25,9 @@ export function renderShell({ route, content, user }) {
             </a>`).join('')}
         </nav>
         <div class="shell-actions">
-        <a class="header-health ${route === 'health' ? 'active' : ''}" href="#/health" aria-label="Health data and AI" title="Health data and AI">${icon('heart')}</a>
+        <a class="header-health ${route === 'health' ? 'active' : ''}" href="#/health" aria-label="Health data and AI" title="Health data and AI" ${route === 'health' ? 'aria-current="page"' : ''}>
+          ${icon('heart')}<span class="header-health-label"><span>Data</span><span>&amp; AI</span></span>
+        </a>
         <a class="header-messages ${route === 'messages' ? 'active' : ''}" href="#/messages" aria-label="Messages" title="Messages">${icon('comment')}</a>
         <a class="profile-link ${route === 'profile' ? 'active' : ''}" href="#/profile" data-route="profile" aria-label="Profile and preferences" title="Profile and preferences">
           <span class="avatar">${user ? escapeHtml(user.displayName.slice(0, 1).toUpperCase()) : '✳'}</span><span>${user ? escapeHtml(user.displayName) : 'Sign in'}</span><span class="chevron">↗</span>
