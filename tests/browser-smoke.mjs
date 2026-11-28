@@ -90,6 +90,79 @@ try {
   await go('chat');
   assert.equal(await page.locator('.wh-message.assistant').count(), 3);
   pass('saved data and conversation survive navigation between the separate pages');
+
+  const community = async () => {
+    await page.locator('.main-nav a[href="#/community"]').click();
+    await page.locator('.community-post').first().waitFor();
+  };
+  const healthChat = async () => {
+    await page.getByRole('link', { name: 'Health data and AI', exact: true }).click();
+    await page.locator('.wh-entrance').first().waitFor();
+    await go('chat');
+  };
+  for (let i = 0; i < 3; i++) {
+    await community();
+    assert.equal(await page.locator('.main-nav .nav-link').count(), 5);
+    assert.equal(await page.locator('.community-post').count(), 16);
+    assert.ok(await page.locator('.community-post img').first().evaluate(async img => {
+      if (!img.complete) await new Promise(resolve => img.addEventListener('load', resolve, { once: true }));
+      return img.naturalWidth > 0;
+    }));
+    await healthChat();
+    assert.equal(await page.locator('.wh-message.assistant').count(), 3);
+  }
+  await community();
+  const like = page.locator('[data-like]').first();
+  const likesBefore = Number(await like.locator('span').innerText());
+  await like.click();
+  assert.equal(await like.getAttribute('aria-pressed'), 'true');
+  assert.equal(Number(await like.locator('span').innerText()), likesBefore + 1);
+  await healthChat();
+  await community();
+  assert.equal(await page.locator('[data-like]').first().getAttribute('aria-pressed'), 'true');
+  await page.locator('.community-post h2 a').first().click();
+  await page.locator('[data-comment-form]').waitFor();
+  await page.locator('.header-messages').click();
+  await page.locator('.messages-page').waitFor();
+  await page.locator('.main-nav a[href="#/explore"]').click();
+  await page.locator('.activity-community-link').first().click();
+  await page.locator('[data-register]').waitFor();
+  pass('community, posts, inbox and activity guests coexist with health without duplicate listeners');
+
+  await page.locator('.main-nav a[href="#/profile"]').click();
+  await page.locator('[data-demo-sign-in]').click();
+  assert.match(await page.locator('.profile-link').innerText(), /Alex/);
+  await healthChat();
+  assert.equal(await page.locator('.wh-message.assistant').count(), 3);
+  await page.locator('.main-nav a[href="#/profile"]').click();
+  await page.locator('[data-sign-out]').click();
+  await page.locator('.event-card').first().waitFor();
+  await healthChat();
+  pass('main demo sign-in and sign-out continue to work alongside health');
+
+  for (const width of [320, 375, 759, 760, 812, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `shell at ${width}px`);
+    const healthLink = await page.locator('.header-health').boundingBox();
+    const messagesLink = await page.locator('.header-messages').boundingBox();
+    assert.ok(healthLink && messagesLink && healthLink.x + healthLink.width <= messagesLink.x);
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  pass('health shortcut and the unchanged primary navigation fit mobile and desktop breakpoints');
+
+  delay = 300;
+  const requestStarted = page.waitForRequest('**/api/health/analyze');
+  await page.locator('#wh-message').fill('Cancel this test message when I leave Health.');
+  await page.getByRole('button', { name: 'Send message', exact: true }).click();
+  await requestStarted;
+  await community();
+  await page.waitForTimeout(450);
+  assert.equal(await page.locator('.wh-message').count(), 0);
+  await healthChat();
+  assert.equal(await page.locator('.wh-message.assistant').count(), 3);
+  assert.match(await page.locator('[data-chat-error]').innerText(), /cancelled/);
+  await page.locator('[data-clear-chat]').click();
+  pass('leaving health cancels its request and a late reply cannot alter the next page');
   delay = 300;
   await page.locator('#wh-message').fill('A delayed test message.');
   await page.getByRole('button', { name: 'Send message', exact: true }).click();

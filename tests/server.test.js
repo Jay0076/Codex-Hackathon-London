@@ -33,6 +33,31 @@ test('method, content type, malformed JSON, payload size and cross-origin checks
   });
 });
 
+test('the AI server also serves community pages, images and seekable video', async () => {
+  await withServer({ apiKey: '' }, async url => {
+    const html = await (await fetch(url)).text();
+    assert.match(html, /src\/community\.css/);
+    assert.match(html, /src\/health\/styles\.css/);
+    for (const path of ['/src/pages/communityPage.js', '/src/health/page.js']) {
+      assert.equal((await fetch(url + path)).status, 200, path);
+    }
+    const image = await fetch(`${url}/assets/community/matcha.webp`);
+    assert.equal(image.status, 200);
+    assert.equal(image.headers.get('content-type'), 'image/webp');
+    const video = await fetch(`${url}/assets/community/forest-pause.mp4`, { headers: { Range: 'bytes=100-299' } });
+    assert.equal(video.status, 206);
+    assert.equal(video.headers.get('content-type'), 'video/mp4');
+    assert.equal((await video.arrayBuffer()).byteLength, 200);
+    const head = await fetch(`${url}/assets/community/forest-pause.mp4`, { method: 'HEAD' });
+    assert.equal(head.status, 200);
+    assert.equal((await head.arrayBuffer()).byteLength, 0);
+    assert.equal((await fetch(`${url}/api/health/status`)).status, 200);
+    for (const path of ['/server/publicFiles.js', '/assets/community/credits.json']) {
+      assert.equal((await fetch(url + path)).status, 404, path);
+    }
+  });
+});
+
 test('server reports missing key and handles local safety checks without external AI', async () => {
   await withServer({ apiKey: '' }, async url => {
     const response = await fetch(`${url}/api/health/analyze`, post(requestFixture()));

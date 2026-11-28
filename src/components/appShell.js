@@ -1,14 +1,18 @@
+import { icon, escapeHTML as escapeHtml } from './communityUI.js';
+
 const navigation = [
   { id: 'explore', label: 'Explore', icon: '⌕' },
   { id: 'guide', label: 'Thailand Guide', icon: '◌' },
+  { id: 'community', label: 'Community', icon: icon('people') },
   { id: 'challenge', label: 'My Challenge', icon: '↗' },
-  { id: 'health', label: 'Health', icon: '♡' },
   { id: 'profile', label: 'You', icon: '○' },
 ];
 
-export function renderShell({ route, content }) {
+export function renderShell({ route, content, user }) {
+  const activeRoute = ['post', 'activity', 'member'].includes(route) ? 'community' : route;
   return `
     <div class="app-frame">
+      <a class="skip-link" href="#main-content" data-skip-main>Skip to content</a>
       <header class="topbar">
         <a class="brand" href="#/explore" aria-label="WellDay home">
           <span class="brand-mark"><span></span><span></span><span></span></span>
@@ -16,15 +20,19 @@ export function renderShell({ route, content }) {
         </a>
         <nav class="main-nav" aria-label="Main navigation">
           ${navigation.map(({ id, label, icon }) => `
-            <a class="nav-link ${route === id ? 'active' : ''}" href="#/${id}" data-route="${id}">
+            <a class="nav-link ${activeRoute === id ? 'active' : ''}" href="#/${id}" data-route="${id}">
               <span class="nav-icon" aria-hidden="true">${icon}</span>${label}
             </a>`).join('')}
         </nav>
-        <a class="profile-link ${route === 'profile' ? 'active' : ''}" href="#/profile" data-route="profile">
-          <span class="avatar">✳</span><span>Personalise</span><span class="chevron">↗</span>
+        <div class="shell-actions">
+        <a class="header-health ${route === 'health' ? 'active' : ''}" href="#/health" aria-label="Health data and AI" title="Health data and AI">${icon('heart')}</a>
+        <a class="header-messages ${route === 'messages' ? 'active' : ''}" href="#/messages" aria-label="Messages" title="Messages">${icon('comment')}</a>
+        <a class="profile-link ${route === 'profile' ? 'active' : ''}" href="#/profile" data-route="profile" aria-label="Profile and preferences" title="Profile and preferences">
+          <span class="avatar">${user ? escapeHtml(user.displayName.slice(0, 1).toUpperCase()) : '✳'}</span><span>${user ? escapeHtml(user.displayName) : 'Sign in'}</span><span class="chevron">↗</span>
         </a>
+        </div>
       </header>
-      <main>${content}</main>
+      <main id="main-content" tabindex="-1">${content}</main>
       <footer class="site-footer">
         <span>WELLNESS, AT YOUR OWN PACE</span>
         <span class="footer-dot"></span>

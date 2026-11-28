@@ -9,7 +9,7 @@ An English-language, front-end-only foundation for a Thailand health and wellnes
 No package installation is required. From the project folder, run:
 
 ```bash
-python3 -m http.server 4173
+node serve-demo.mjs
 ```
 
 Then open <http://localhost:4173>.
@@ -64,6 +64,11 @@ python3 -m http.server 4173
 - 地图、定位、认证、支付和健康数据集成目前都是视觉/演示占位，不会访问真实定位、账号、支付或健康数据。
 - 后续功能应继续区分报名状态与主办方确认的实际参与状态。
 
+## Community demo / 社区演示
+
+The `hmz-community` branch fits the latest WellDay UI and adds a searchable two-column feed, 16 fictional stories, 57 sample comments, mixed photo/video uploads, local persistence, event guest lists, and demo messages. No login is required. See [the community guide](docs/COMMUNITY.md) for media limits, stock-photo credits, the event-team interface, and tests. Run `node serve-demo.mjs` for video seeking support; no packages are needed.
+
+社区适配最新 WellDay UI：双列信息流、搜索、16 条虚构帖子与 57 条样例评论、图片／视频混合发布、活动报名者和演示私信。无需登录；详见[社区说明](docs/COMMUNITY.md)。使用 `node serve-demo.mjs` 启动可拖动进度的视频预览，无需安装依赖。
 
 ## Health & AI module / 健康与 AI
 

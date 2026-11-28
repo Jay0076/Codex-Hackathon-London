@@ -2,7 +2,9 @@
 
 ## English
 
-This feature implements Issue #8 plus real server-side OpenAI analysis and conversation. It follows the team's mobile-first WellDay UI from `c1a9bcc789008060c5fc28c7456747bc07911574`. Work belongs on `hmz-health-ai`; shared branches are not modified directly.
+This feature implements Issue #8 plus real server-side OpenAI analysis and conversation. It integrates with the team's WellDay main at `7b3b3b16b06f760153316e1043b6a09ab03c17cc`, preserving community, messages, demo sign-in and the current shared styles. Work belongs on `hmz-health-ai`; shared branches are not modified directly.
+
+The heart shortcut in the header opens Health; the five existing primary navigation items remain unchanged. Health and community each dispose their own page listeners when navigating away. The AI server reuses the main branch's public-file handler, so community images and seekable video work alongside the health API with the same secret-file restrictions.
 
 ### Separate pages
 
@@ -123,7 +125,9 @@ Official references: [OpenAI quickstart](https://developers.openai.com/api/docs/
 
 ## 中文
 
-本模块对应 Issue #8，并加入真实 OpenAI 对话。视觉和应用外壳沿用队友最新的 WellDay 版本；开发分支为 `hmz-health-ai`，不直接修改共享分支。
+本模块对应 Issue #8，并加入真实 OpenAI 对话。已适配 main 的 `7b3b3b16b06f760153316e1043b6a09ab03c17cc`，保留社区、消息、模拟登录与最新公共样式；开发分支为 `hmz-health-ai`，不直接修改共享分支。
+
+顶部爱心快捷入口打开健康页面，原来的五个主导航保持不变。离开页面时，健康与社区分别清理自己的监听和请求。AI 服务器复用 main 的公共文件服务，同时支持社区图片、视频拖动播放和健康接口，密钥与后台文件仍不对外提供。
 
 ### 三个独立入口
 

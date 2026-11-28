@@ -1,12 +1,11 @@
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { resolve, extname, sep } from 'node:path';
+import { resolve } from 'node:path';
 import { loadEnvFile } from 'node:process';
 import { analyzeHealth } from './analysis.js';
+import { servePublicFile } from './publicFiles.js';
 
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
-const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 function json(res, status, value) {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   res.end(JSON.stringify(value));
@@ -38,14 +37,7 @@ export function createApp({ analyze = analyzeHealth, apiKey = process.env.OPENAI
         }
         finally { inFlight--; }
       }
-      if (!['GET', 'HEAD'].includes(req.method)) return json(res, 405, { error: { code: 'METHOD_NOT_ALLOWED', message: 'Method not allowed.' } });
-      // Explicit public-file allowlist: never expose .env, server code, tests or repository metadata.
-      if (path !== '/' && path !== '/index.html' && (!path.startsWith('/src/') || !['.js', '.css'].includes(extname(path)))) return json(res, 404, { error: { code: 'NOT_FOUND', message: 'Not found.' } });
-      const filename = resolve(projectRoot, `.${path === '/' ? '/index.html' : path}`);
-      if (filename !== resolve(projectRoot, 'index.html') && !filename.startsWith(resolve(projectRoot, 'src') + sep)) return json(res, 404, { error: { code: 'NOT_FOUND', message: 'Not found.' } });
-      const content = await readFile(filename);
-      res.writeHead(200, { 'Content-Type': mime[extname(filename)], 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-cache' });
-      res.end(req.method === 'HEAD' ? undefined : content);
+      await servePublicFile(req, res, projectRoot);
     } catch (error) {
       if (res.headersSent || res.destroyed) return;
       const status = error.code === 'ENOENT' ? 404 : error.status ?? (error instanceof URIError || error instanceof TypeError ? 400 : 500);
