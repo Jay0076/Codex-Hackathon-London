@@ -5,7 +5,7 @@ const categoryIcons = {
   Wellness: '✺',
 };
 
-export function renderActivityCard(activity, index = 0) {
+export function renderActivityCard(activity, index = 0, match = null) {
   const price = activity.pricingMode === 'free'
     ? 'Free'
     : activity.pricingMode === 'pay-at-venue'
@@ -21,9 +21,10 @@ export function renderActivityCard(activity, index = 0) {
         <span class="category-pill">${activity.category}</span>
       </div>
       <div class="event-info">
-        <div class="event-date">${date} <span>·</span> ${activity.format === 'online' ? 'Online' : 'In person'}</div>
+      <div class="event-date">${date} <span>·</span> ${activity.format === 'online' ? 'Online' : `${activity.distanceKm} km away`}</div>
         <h3>${activity.title}</h3>
         <p>${activity.description}</p>
+      ${match?.reason ? `<div class="recommendation-reason"><span>✳</span> ${match.reason}</div>` : ''}
         <div class="event-meta"><span class="meta-place">⌖ ${activity.placeName}</span><span class="event-price ${activity.pricingMode === 'free' ? 'free' : ''}">${price}</span></div>
       </div>
     </article>`;
