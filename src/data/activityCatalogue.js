@@ -31,7 +31,7 @@ export function normalizeCatalogueActivity(record) {
 
 export function combineExploreActivities(records = []) {
   if (!Array.isArray(records)) throw new Error('Invalid activity catalogue');
-  const catalogue = records.filter(record => record?.city === 'Bangkok').map(normalizeCatalogueActivity);
+  const catalogue = records.map(normalizeCatalogueActivity);
   const time = value => {
     if (!value) return null;
     const date = new Date(value);
@@ -48,7 +48,7 @@ let activities = combineExploreActivities();
 let status = 'idle', error = '', pending;
 export const getExploreActivities = () => activities;
 export const getCatalogueState = () => ({ status, error });
-export const getExploreCategories = () => [...new Set(activities.map(activity => activity.category))].sort();
+export const getExploreCategories = () => [...new Set(activities.flatMap(activity => activity.facets ? Object.keys(activity.facets) : [activity.category]))].sort();
 
 export async function loadActivityCatalogue({ fetchImpl = globalThis.fetch, force = false } = {}) {
   if (pending) return pending;
