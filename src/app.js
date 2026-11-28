@@ -3,7 +3,7 @@ import { renderExplorePage } from './pages/explorePage.js';
 import { renderGuidePage } from './pages/guidePage.js';
 import { renderChallengePage } from './pages/challengePage.js';
 import { renderProfilePage } from './pages/profilePage.js';
-import { renderCommunityPage, renderPostPage, renderActivityCommunityPage, renderMemberPage, renderMessagesPage, bindCommunityActions } from './pages/communityPage.js';import { renderHealthPage, mountHealthPage } from './health/page.js';
+import { renderCommunityPage, renderPostPage, renderActivityCommunityPage, renderMemberPage, renderMessagesPage, bindCommunityActions } from './pages/communityPage.js';import { renderHealthPage, mountHealthPage } from './health/dashboard.js';
 import { renderWellnessHubPage, mountWellnessHub } from './pages/wellnessHubPage.js';
 
 const PREFERENCES_KEY = 'wellness-demo-preferences';
