@@ -57,10 +57,10 @@ function renderCalendar(host, all) {
       priceDisplay.append(link);
     }
     row.append(activityPhoto(activity), element('h3', activity.title), element('p', [activity.description, activity.place, ...activity.interestTags, activity.schedule === 'recurring' ? 'Recurring class' : null, activity.city || 'Thailand', activity.source].filter(Boolean).join(' · ')), priceDisplay);
-    row.append(createGuestButton(activity));
+    if (activity.format !== 'Appointment') row.append(createGuestButton(activity));
     return row;
   }
-  function card(a){if(packageCategories.has(a.category))return packageCard(a);const e=element('article','','card');e.append(activityPhoto(a),element('small',a.category),element('h3',a.title),element('p',[a.startDate,a.startTime,a.startTime&&a.timeZone,a.city||a.format,a.place].filter(Boolean).join(' · ')||a.source));e.append(createGuestButton(a));return e}
+  function card(a){if(a.format === 'Appointment' || packageCategories.has(a.category))return packageCard(a);const e=element('article','','card');e.append(activityPhoto(a),element('small',a.category),element('h3',a.title),element('p',[a.startDate,a.startTime,a.startTime&&a.timeZone,a.city||a.format,a.place].filter(Boolean).join(' · ')||a.source));e.append(createGuestButton(a));return e}
   function render(){
    const category=$('category').value, rows=explore(all,{category,sort:'soon'}),opts={category,date:iso(day)};
    const descriptions = {
@@ -70,8 +70,9 @@ function renderCalendar(host, all) {
  const info = [descriptions[category], rows.length === 0 ? 'No Bangkok listings in this category yet.' : ''].filter(Boolean).join(' ');
  $('categoryInfo').textContent = info;
  $('categoryInfo').hidden = !info;
- const packages = packageCategories.has(category);
-   $('packageHeading').textContent = category === 'Fitness' ? 'Fitness classes and packages' : 'Medical & Healthcare packages';
+ const appointmentsOnly = category && rows.length > 0 && rows.every(a => a.format === 'Appointment');
+ const packages = packageCategories.has(category) || appointmentsOnly;
+   $('packageHeading').textContent = category === 'Fitness' ? 'Fitness classes and packages' : category === 'Medical & Healthcare' ? 'Medical & Healthcare packages' : category + ' appointments';
    $('packageHeading').hidden = !packages;
    $('catalog').classList.toggle('packages', packages);
    $('calendarBtn').disabled = packages;
