@@ -144,7 +144,7 @@ test('quest health checkpoints require a saved four-field check; self-reported t
     assert.equal(currentQuestDay(), 0);
     saveCheckIn(measurements, { storage: db, now: now('01'), questDay: 0 });
     assert.equal(currentQuestDay(), 1);
-    saveParticipation({ title: 'A gentle walk', category: 'Movement', occurredOn: '2026-11-02', source: 'quest' }, { storage: db, now: now('02'), id: 'quest-1' });
+    saveParticipation({ title: 'A gentle walk', category: 'Fitness & Physical Wellness', occurredOn: '2026-11-02', source: 'quest' }, { storage: db, now: now('02'), id: 'quest-1' });
     assert.equal(currentQuestDay(), 2);
     assert.equal(getQuestCompleted().has(13), false);
     assert.throws(() => saveParticipation({ title: 'A gentle walk', category: 'Movement', occurredOn: '2026-11-02', source: 'quest' }, { storage: db, now: now('02'), id: 'quest-1' }), /already/);

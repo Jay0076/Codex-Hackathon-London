@@ -1,7 +1,7 @@
 import { explore } from '../../data/explore.mjs';
 import { createGuestButton, registerGuestActivities } from '../components/activityGuests.js';
 
-const markup = `<h2>Bangkok activity calendar</h2><p>Browse wellness events, classes and seminars in Thailand.</p><div class="toolbar"><div class="tabs"><button id="calendarBtn">Calendar</button><button id="listBtn">Activity list</button></div><select id="category" aria-label="Filter by category"><option value="">All categories</option></select></div><p id="categoryInfo" aria-live="polite" hidden></p><div class="layout" id="calendar"><section class="panel"><div class="month"><h2 id="month"></h2><button id="prev" aria-label="Previous month">‹</button><button id="next" aria-label="Next month">›</button></div><div class="grid" id="grid"></div></section><aside class="panel"><h2 id="dateLabel"></h2><p id="count"></p><div id="agenda"></div></aside></div><h2 id="packageHeading" hidden style="margin-bottom:14px">Medical &amp; Healthcare packages</h2><section id="catalog" hidden></section>`;
+const markup = `<p>Browse wellness events, classes and seminars in Thailand.</p><div class="toolbar"><div class="tabs"><button id="calendarBtn">Calendar</button><button id="listBtn">Activity list</button></div><select id="category" aria-label="Filter by category"><option value="">All categories</option></select></div><p id="categoryInfo" aria-live="polite" hidden></p><div class="layout" id="calendar"><section class="panel"><div class="month"><h2 id="month"></h2><button id="prev" aria-label="Previous month">‹</button><button id="next" aria-label="Next month">›</button></div><label class="month" id="datePicker">Activity dates <select id="activityDate"></select></label><div class="grid" id="grid"></div></section><aside class="panel"><h2 id="dateLabel"></h2><p id="count"></p><div id="agenda"></div></aside></div><h2 id="packageHeading" hidden style="margin-bottom:14px">Medical &amp; Healthcare packages</h2><section id="catalog" hidden></section>`;
 let records;
 async function loadActivities() {
   const response = await fetch('/data/activities.json');
@@ -41,6 +41,13 @@ export function renderCalendar(host, all) {
     return all.filter(activity => !category || Object.hasOwn(activity.facets, category));
   }
   const baht = new Intl.NumberFormat('en-GB', {style:'currency', currency:'THB', currencyDisplay:'narrowSymbol', maximumFractionDigits:0});
+  const displayDate = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
+  function dateLabel(activity) {
+    const start = new Date(activity.startDate + 'T12:00:00Z');
+    return activity.endDate && activity.endDate !== activity.startDate
+      ? displayDate.formatRange(start, new Date(activity.endDate + 'T12:00:00Z'))
+      : displayDate.format(start);
+  }
   function activityPhoto(activity) {
     if (!activity.posterUrl) return document.createDocumentFragment();
     const image = document.createElement('img');
@@ -62,7 +69,7 @@ export function renderCalendar(host, all) {
     }
     content.append(activityPhoto(activity), element('h3', activity.title));
     const timing = activity.startDate
-      ? [activity.startDate, activity.startTime, activity.startTime && activity.timeZone].filter(Boolean).join(' ')
+      ? [dateLabel(activity), activity.startTime, activity.startTime && activity.timeZone].filter(Boolean).join(' ')
       : activity.schedule === 'recurring' ? 'Recurring class' : activity.schedule;
     const category = $('category').value;
     const organizer = activity.categoryOrganizers?.[category] || activity.organizer;
@@ -104,6 +111,17 @@ export function renderCalendar(host, all) {
     $('packageHeading').textContent = heading;
     $('packageHeading').hidden = !heading || !catalogRows.length;
     if (showList) return;
+    const dated = rows.filter(activity => activity.startDate);
+    $('datePicker').hidden = dated.length === 0;
+    const picker = $('activityDate');
+    picker.replaceChildren(new Option('Choose an activity', ''), ...dated.map(activity =>
+      new Option(dateLabel(activity) + ' · ' + activity.title, activity.id)));
+    picker.value = dated.find(activity => activity.startDate <= iso(day) &&
+      (activity.endDate || activity.startDate) >= iso(day))?.id || '';
+    picker.onchange = () => {
+      const activity = dated.find(item => item.id === picker.value);
+      if (activity) { day = new Date(activity.startDate + 'T12:00:00'); render(); }
+    };
     $('month').textContent = day.toLocaleString('en-GB', {month:'long', year:'numeric'});
     const grid=$('grid');grid.replaceChildren(...['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>element('div',d,'weekday')));
    const y=day.getFullYear(),m=day.getMonth(),offset=(new Date(y,m,1).getDay()+6)%7;

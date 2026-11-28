@@ -27,7 +27,7 @@ Read `readJourney()`, `journeyContext()` and `summarizeJourney()` from `src/heal
 
 ## Source baseline and validation
 
-This feature was integrated against main at `f784bad18a5d26240e0c68fa7083c8e27a35ddd4` on 28 November 2026. PICCA DUO branding, switchable Quest weeks and the existing programme listings are preserved. Quest health-check actions now open the four-field collection flow; week selection and completion state are kept per local profile.
+This feature was integrated against main at `18876ff20d11cacab4d2906039a8e93787c060bf` on 28 November 2026. PICCA DUO branding, switchable Quest weeks the new activity categories and the existing programme listings are preserved. Legacy category labels remain readable. Quest health-check actions now open the four-field collection flow; week selection and completion state are kept per local profile.
 
 Health, profile isolation, community and registration regressions pass with `node --test tests/journey.test.js tests/health.test.js tests/health-metrics.test.js tests/health-recommendations.test.js tests/server.test.js tests/profile-session.test.js tests/community.test.js tests/activity-guests.test.mjs`. AI tests mock the upstream API; a passing mock is not proof of a live call. The main source snapshot also has three unrelated older test files incompatible with its removed Guide/changed Explore modules; they are not silently skipped or rewritten by this feature.
 

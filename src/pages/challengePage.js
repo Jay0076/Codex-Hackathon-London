@@ -3,20 +3,20 @@ import { profileStorage } from '../data/profileSession.js';
 const QUEST_WEEK_KEY = 'wellday-14-day-quest-week';
 
 export const DAYS = [
-  ['Check-in', 'Know your starting point', 'Complete your wellness check-in.', 20, '✦'],
-  ['Move', 'A gentle walk', 'Take a 10-minute walk outdoors.', 15, '↗'],
-  ['Daily', 'Water rhythm', 'Track three mindful water breaks.', 10, '◌'],
-  ['Move', 'Stretch & reset', 'Try a five-minute mobility reset.', 15, '⌁'],
-  ['Nourish', 'Mindful meal', 'Add a colourful fruit or vegetable.', 15, '◒'],
-  ['Sleep', 'Sleep wind-down', 'Set a calm bedtime reminder.', 15, '☾'],
-  ['Health check', 'Week-one health checkpoint', 'Update all four details for this week.', 20, '♡'],
-  ['Plan', 'Choose your next move', 'Pick a movement activity you enjoy.', 20, '✦'],
-  ['Discover', 'Partner class discovery', 'Save one nearby class or event.', 20, '⌕'],
-  ['Social', 'Move together', 'Invite a friend for a walk.', 25, '♙'],
-  ['Balance', 'Breathing break', 'Take three unhurried breaths.', 10, '〰'],
-  ['Partner', 'Try a new class', 'Join yoga, Pilates, or a running group.', 30, '◉'],
-  ['Outdoor', 'Nature minute', 'Spend 10 minutes outside.', 20, '⌁'],
-  ['Health check', 'Final health checkpoint', 'Update all four details and review your progress.', 40, '★'],
+  ['Health & Medical Wellness', 'Know your starting point', 'Complete your wellness check-in.', 20, '✦'],
+  ['Fitness & Physical Wellness', 'A gentle walk', 'Take a 10-minute walk outdoors.', 15, '↗'],
+  ['Nutrition & Healthy Eating', 'Water rhythm', 'Track three mindful water breaks.', 10, '◌'],
+  ['Fitness & Physical Wellness', 'Stretch & reset', 'Try a five-minute mobility reset.', 15, '⌁'],
+  ['Nutrition & Healthy Eating', 'Mindful meal', 'Add a colourful fruit or vegetable.', 15, '◒'],
+  ['Mental & Emotional Wellness', 'Sleep wind-down', 'Set a calm bedtime reminder.', 15, '☾'],
+  ['Health checkpoint', 'Week-one health checkpoint', 'Update all four details for this week.', 20, '♡'],
+  ['Fitness & Physical Wellness', 'Choose your next move', 'Pick a movement activity you enjoy.', 20, '✦'],
+  ['Fitness & Physical Wellness', 'Partner class discovery', 'Save one nearby class or event.', 20, '⌕'],
+  ['Social & Community Wellness', 'Move together', 'Invite a friend for a walk.', 25, '♙'],
+  ['Mental & Emotional Wellness', 'Breathing break', 'Take three unhurried breaths.', 10, '〰'],
+  ['Fitness & Physical Wellness', 'Try a new class', 'Join yoga, Pilates, or a running group.', 30, '◉'],
+  ['Fitness & Physical Wellness', 'Nature minute', 'Spend 10 minutes outside.', 20, '⌁'],
+  ['Health checkpoint', 'Final health checkpoint', 'Update all four details and review your progress.', 40, '★'],
 ];
 
 const PROGRAMMES = [

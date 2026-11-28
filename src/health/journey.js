@@ -1,10 +1,11 @@
+import { ACTIVITY_CATEGORIES } from '../data/activityCategories.js';
 import { profileStorage } from '../data/profileSession.js';
 
 export const JOURNEY_KEY = 'wellday-health-journey-v1';
 export const PROFILE_KEY = 'wellday-demo-health-profile';
 export const genders = [['female', 'Female'], ['male', 'Male'], ['nonbinary', 'Non-binary'], ['prefer-not-to-say', 'Prefer not to say']];
 const kinds = ['onboarding', 'health_check', 'profile_update', 'legacy'];
-const categories = ['Movement', 'Mindfulness', 'Food', 'Wellness'];
+const categories = [...ACTIVITY_CATEGORIES, 'Movement', 'Mindfulness', 'Food', 'Wellness'];
 const initial = () => ({ version: 1, checkIns: [], activities: [] });
 const round = value => Math.round(value * 10) / 10;
 

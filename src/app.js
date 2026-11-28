@@ -285,7 +285,7 @@ document.addEventListener('click', (event) => {
   if (!Number.isInteger(day) || day !== currentQuestDay()) return;
   if ([0, 6, 13].includes(day)) { window.location.hash = `/health/collect/quest-${day}`; return; }
   try {
-    saveParticipation({ title: DAYS[day][1], category: ['Nourish'].includes(DAYS[day][0]) ? 'Food' : ['Move', 'Outdoor', 'Social', 'Partner'].includes(DAYS[day][0]) ? 'Movement' : ['Balance', 'Reflect', 'Sleep'].includes(DAYS[day][0]) ? 'Mindfulness' : 'Wellness', occurredOn: new Date().toISOString().slice(0, 10), source: 'quest' }, { id: `quest-${day}` });
+    saveParticipation({ title: DAYS[day][1], category: DAYS[day][0], occurredOn: new Date().toISOString().slice(0, 10), source: 'quest' }, { id: `quest-${day}` });
     renderApp(document.querySelector('#app'));
   } catch (error) { trigger.textContent = error.message; }
 });

@@ -1,10 +1,11 @@
 import './bangkokCalendar.js';
 import { demoActivities } from '../data/demoActivities.js';
+import { ACTIVITY_CATEGORIES } from '../data/activityCategories.js';
 import { getVisibleActivities } from '../data/activitySelector.js';
 import { renderActivityCard } from '../components/activityCard.js';
 import { renderMapPanel } from '../components/mapPanel.js';
 
-const categories = ['All', 'Movement', 'Mindfulness', 'Food', 'Wellness'];
+const categories = ['All', ...ACTIVITY_CATEGORIES];
 
 export function renderExplorePage({ preferences, user, healthProfile, state }) {
   const activities = getVisibleActivities(preferences, state, healthProfile);
@@ -18,7 +19,7 @@ export function renderExplorePage({ preferences, user, healthProfile, state }) {
       <div class="hero-row">
         <div>
           <div class="eyebrow"><span class="eyebrow-line"></span>THOUGHTFUL THINGS TO DO IN THAILAND</div>
-          <h1>Find your next<br /><em>good day.</em></h1>
+          <h1>Less willpower.<br /> <em>More play.</em></h1>
           <p class="hero-copy">Move, pause, and eat well in Thailand.</p>
         </div>
         <div class="hero-side-note"><span class="sun-mark">✳</span><span>Made for curious<br />locals & travellers</span></div>
