@@ -71,6 +71,8 @@ Success: `{ analysis, recommendationContext, evidence, meta }`.
 
 The OpenAI Responses API uses strict JSON Schema and `store: false`. Response shape, required fields, categories and evidence IDs are validated. `store: false` does not mean zero retention everywhere; OpenAI's own API policies apply.
 
+Each request restricts the schema's evidence-ID enum to supplied data and requires at least one citation per observation. Chat replies allow at most one follow-up question. The same request-specific schema is checked again after the API returns.
+
 ### Activity handoff
 
 The AI suggests activity types, not invented providers, events, prices or bookings. Catalogue collection, verified suitability and ranking remain teammate-owned. The user explicitly chooses **Use activity preferences** before an activity brief is published.
@@ -114,6 +116,8 @@ Use the existing activity category, tags, intensity, city and known price fields
 Run `node --test tests/*.test.js` for dependency-free backend tests. Optional browser QA is `node tests/browser-smoke.mjs` when Playwright and a browser are already available; `PLAYWRIGHT_MODULE` and `CHROME_EXECUTABLE` can point to existing installations. Do not install Playwright just to run the product. Browser success replies are explicitly labelled test fixtures and create no OpenAI charges. A live round trip still requires a valid funded key; inspect Response details for its returned response ID.
 
 The prompt prohibits diagnosis, disease-risk scoring, treatment promises, invented facts and automatic post-surgery clearance. Output validation does not establish clinical accuracy. The conservative keyword guard is incomplete and can misread negation/history or miss unlisted wording. This demo is not clinical triage or a validated medical system.
+
+When activity preferences require professional clearance, the backend enforces at least `professional_review` guidance. The prompt explicitly separates vendor recovery scores from postoperative healing or rehabilitation progress; stable wearable values cannot establish those outcomes. Live integration checks still do not constitute clinical validation.
 
 Official references: [OpenAI quickstart](https://developers.openai.com/api/docs/quickstart), [structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [WHOOP overview](https://developer.whoop.com/docs/developing/overview/), [HealthKit authorization](https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data), [Thailand government emergency contacts](https://thailand.go.th/public/useful-information-detail/009-017).
 

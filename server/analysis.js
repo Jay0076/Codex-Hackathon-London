@@ -24,16 +24,34 @@ export class ApiError extends Error {
 /** Validate even a schema-constrained API response: transport stubs and incomplete outputs can be invalid. */
 function matches(value, schema) {
   if (schema.type === 'object') return value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === schema.required.length && schema.required.every(key => Object.hasOwn(value, key) && matches(value[key], schema.properties[key]));
-  if (schema.type === 'array') return Array.isArray(value) && value.length <= schema.maxItems && value.every(item => matches(item, schema.items));
+  if (schema.type === 'array') return Array.isArray(value) && value.length >= (schema.minItems ?? 0) && value.length <= schema.maxItems && value.every(item => matches(item, schema.items));
   if (schema.type === 'boolean') return typeof value === 'boolean';
   return typeof value === 'string' && value.trim().length >= (schema.minLength ?? 0) && value.length <= (schema.maxLength ?? 1000) && (!schema.enum || schema.enum.includes(value)) && (!schema.pattern || new RegExp(schema.pattern).test(value));
 }
 
+function availableEvidenceIds(request, summary) {
+  return ['checkIn', ...(request.answers.length ? ['answers'] : []), ...(request.message || request.history.length ? ['conversation'] : []), ...summary.metrics.filter(m => m.value !== null).map(m => m.id)];
+}
+
+/** Constrain the API to evidence that exists in this request, including non-empty citations. */
+function schemaForRequest(request, summary) {
+  const schema = structuredClone(analysisSchema);
+  const evidence = schema.properties.observations.items.properties.evidenceIds;
+  evidence.items.enum = availableEvidenceIds(request, summary);
+  evidence.minItems = 1;
+  if (request.message) schema.properties.followUpQuestions.maxItems = 1;
+  return schema;
+}
+
 function validateAnalysis(value, request, summary) {
-  if (!matches(value, analysisSchema)) throw new ApiError(502, 'INVALID_AI_RESPONSE', 'The AI response was incomplete. Please try again.');
-  const available = new Set(['checkIn', ...(request.answers.length ? ['answers'] : []), ...(request.message || request.history.length ? ['conversation'] : []), ...summary.metrics.filter(m => m.value !== null).map(m => m.id)]);
+  if (!matches(value, schemaForRequest(request, summary))) throw new ApiError(502, 'INVALID_AI_RESPONSE', 'The AI response was incomplete. Please try again.');
+  const available = new Set(availableEvidenceIds(request, summary));
   if (value.observations.some(o => !o.evidenceIds.length || o.evidenceIds.some(id => !available.has(id))) || new Set(value.followUpQuestions.map(q => q.id)).size !== value.followUpQuestions.length) throw new ApiError(502, 'INVALID_AI_RESPONSE', 'The AI response could not be linked to the supplied data. Please try again.');
   if (request.answers.length) value.followUpQuestions = [];
+  if (value.activityPreferences.requiresProfessionalClearance && value.careGuidance.level === 'wellness') {
+    value.careGuidance.level = 'professional_review';
+    value.careGuidance.text = 'Confirm activity restrictions with your qualified clinician before trying physical activities. Wearable data does not establish medical clearance.';
+  }
   if (value.careGuidance.level === 'urgent') {
     value.activityPreferences.categories = [];
     value.activityPreferences.interestTags = [];
@@ -50,6 +68,11 @@ and prepare preferences for a separate activity catalogue. Never diagnose, estim
 promise treatment, prescribe medicines, or infer blood pressure, diabetes, injury severity or medical
 clearance from wearable readings. Do not label a person healthy or say symptoms are just stress.
 Data summaries are descriptive, not clinical thresholds. Recovery is a vendor score, not a diagnosis.
+Never describe surgical healing or rehabilitation progress as steady, improving, on track or safe based
+on wearable scores. A stable heart rate, sleep pattern or vendor recovery score does not establish
+postoperative recovery or medical clearance. Discuss recorded patterns separately from the procedure.
+When postoperative restrictions or clearance are uncertain, set requiresProfessionalClearance true
+and careGuidance.level professional_review, including on later conversation turns.
 Each observation MUST cite only evidenceIds with a supplied value: sleep/rhr/steps/recovery/checkIn/answers/conversation.
 Missing or sparse data is unknown. Explain uncertainty and avoid invented numbers, causes, confidence scores,
 events, provider names, prices, medical services, bookings or fabricated medical citations.
@@ -87,7 +110,7 @@ export async function analyzeHealth(body, { apiKey = process.env.OPENAI_API_KEY,
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ model, store: false, max_output_tokens: 2600, instructions,
         input: [{ role: 'user', content: JSON.stringify({ isDemo: true, source: request.profile.source, evidence: summary, preferences: request.profile.preferences, answers: request.answers, currentMessage: request.message, conversationHistory: request.history }) }],
-        text: { format: { type: 'json_schema', name: 'wellness_analysis', strict: true, schema: analysisSchema } },
+        text: { format: { type: 'json_schema', name: 'wellness_analysis', strict: true, schema: schemaForRequest(request, summary) } },
       }),
     });
     if (!response.ok) {

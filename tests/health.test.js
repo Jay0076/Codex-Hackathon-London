@@ -136,6 +136,16 @@ test('an urgent model result cannot leak an activity brief', async () => {
   assert.deepEqual(r.analysis.suggestions, []);
 });
 
+test('professional-clearance requirements cannot be presented as wellness-only guidance', async () => {
+  const a = analysisFixture();
+  a.activityPreferences.requiresProfessionalClearance = true;
+  a.careGuidance.level = 'wellness';
+  const r = await analyzeHealth(requestFixture(), { apiKey: 'test', fetchImpl: async () => fakeResponse(responseFixture(a)) });
+  assert.equal(r.analysis.careGuidance.level, 'professional_review');
+  assert.equal(r.recommendationContext.careLevel, 'professional_review');
+  assert.match(r.analysis.careGuidance.text, /clinician/);
+});
+
 test('authentication and quota failures return actionable, sanitized messages', async () => {
   for (const [status, code] of [[401, 'OPENAI_AUTH'], [429, 'OPENAI_LIMIT'], [500, 'OPENAI_UNAVAILABLE']]) await assert.rejects(analyzeHealth(requestFixture(), { apiKey: 'test', fetchImpl: async () => new Response('provider-secret-body', { status }) }), error => error.code === code && !error.message.includes('provider-secret-body'));
 });
@@ -149,14 +159,29 @@ test('chat forwards the current message and bounded conversation history as untr
   const body = requestFixture();
   body.message = 'Would a gentle activity suit this fictional scenario?';
   body.history = [{ role: 'user', content: 'I would like to unwind.' }, { role: 'assistant', content: 'What kind of activity do you enjoy?' }];
-  const analysis = analysisFixture(); analysis.observations[0].evidenceIds = ['conversation'];
+  const analysis = analysisFixture(); analysis.observations[0].evidenceIds = ['conversation']; analysis.followUpQuestions = analysis.followUpQuestions.slice(0, 1);
   const r = await analyzeHealth(body, { apiKey: 'test', fetchImpl: async (_, options) => {
     const sent = JSON.parse(JSON.parse(options.body).input[0].content);
     assert.equal(sent.currentMessage, body.message);
     assert.deepEqual(sent.conversationHistory, body.history);
     return fakeResponse(responseFixture(analysis));
   } });
-  assert.equal(r.analysis.followUpQuestions.length, 2);
+  assert.equal(r.analysis.followUpQuestions.length, 1);
+});
+
+test('the upstream schema permits only supplied evidence and requires a non-empty citation', async () => {
+  const body = requestFixture(); body.message = 'Explain the fictional snapshot.';
+  const a = analysisFixture(); a.followUpQuestions = a.followUpQuestions.slice(0, 1);
+  await analyzeHealth(body, { apiKey: 'test', fetchImpl: async (_, options) => {
+    const schema = JSON.parse(options.body).text.format.schema;
+    const evidence = schema.properties.observations.items.properties.evidenceIds;
+    assert.deepEqual(evidence.items.enum, ['checkIn', 'conversation', 'sleep', 'rhr', 'recovery']);
+    assert.equal(evidence.minItems, 1);
+    assert.equal(schema.properties.followUpQuestions.maxItems, 1);
+    return fakeResponse(responseFixture(a));
+  } });
+  a.observations[0].evidenceIds = [];
+  await assert.rejects(analyzeHealth(body, { apiKey: 'test', fetchImpl: async () => fakeResponse(responseFixture(a)) }), { code: 'INVALID_AI_RESPONSE' });
 });
 
 test('chat rejects system roles, oversized messages and oversized history', () => {
