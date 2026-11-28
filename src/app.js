@@ -4,6 +4,7 @@ import { renderGuidePage } from './pages/guidePage.js';
 import { renderChallengePage } from './pages/challengePage.js';
 import { renderProfilePage } from './pages/profilePage.js';
 import { renderCommunityPage, renderPostPage, renderActivityCommunityPage, renderMemberPage, renderMessagesPage, bindCommunityActions } from './pages/communityPage.js';
+import { renderHealthPage, mountHealthPage } from './health/page.js';
 
 const PREFERENCES_KEY = 'wellness-demo-preferences';
 const DEMO_USER_KEY = 'wellday-demo-user';
@@ -25,12 +26,14 @@ const pages = {
   activity: ({ id }) => renderActivityCommunityPage(id),
   member: ({ id }) => renderMemberPage(id),
   messages: ({ id }) => renderMessagesPage(id),
+  health: () => renderHealthPage(),
 };
 
 let disposePage;
 
 export function renderApp(root) {
   disposePage?.();
+  disposePage = null;
   const [requestedRoute, encodedId] = window.location.hash.replace(/^#\/?/, '').split('/');
   const route = Object.hasOwn(pages, requestedRoute) ? requestedRoute : 'explore';
   let id;
@@ -40,8 +43,9 @@ export function renderApp(root) {
   root.innerHTML = renderShell({ route, user, content: pages[route]({ preferences, user, id }) });
   bindPageActions(root, route);
   root.querySelector('[data-skip-main]')?.addEventListener('click', (event) => { event.preventDefault(); root.querySelector('main')?.focus(); });
-  const disposeCommunity = bindCommunityActions(root, () => renderApp(root));
-  disposePage = disposeCommunity;
+  disposePage = route === 'health'
+    ? mountHealthPage(root)
+    : bindCommunityActions(root, () => renderApp(root));
 }
 
 function readDemoUser() {

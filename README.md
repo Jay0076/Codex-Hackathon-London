@@ -73,3 +73,19 @@ python3 -m http.server 4173
 The `hmz-community` branch fits the latest WellDay UI and adds a searchable two-column feed, 16 fictional stories, 57 sample comments, mixed photo/video uploads, local persistence, event guest lists, and demo messages. No login is required. See [the community guide](docs/COMMUNITY.md) for media limits, stock-photo credits, the event-team interface, and tests. Run `node serve-demo.mjs` for video seeking support; no packages are needed.
 
 社区适配最新 WellDay UI：双列信息流、搜索、16 条虚构帖子与 57 条样例评论、图片／视频混合发布、活动报名者和演示私信。无需登录；详见[社区说明](docs/COMMUNITY.md)。使用 `node serve-demo.mjs` 启动可拖动进度的视频预览，无需安装依赖。
+
+## Health & AI module / 健康与 AI
+
+The health feature follows the latest WellDay shell and has separate Collect data, View data and AI conversation pages under `#/health`. Wearable values are fictional; chat uses the real OpenAI Responses API when configured. Explicit consent is required before sending a message. Conversations include bounded recent context; no automatic AI call happens on page load.
+
+For the full app, use Node.js 22+, create `.env.local` using `.env.example` as a reference (preserve existing secrets), set `OPENAI_API_KEY`, then run:
+
+```bash
+node server/index.js
+```
+
+Open `http://127.0.0.1:4173/#/health`. If another demo uses this port, choose another: `PORT=48762 node server/index.js`. No npm dependencies or database are required. A static Python server still serves the original shell, but cannot run AI endpoints. A promotional code is not an API key; configure a valid funded OpenAI project key and restart after changing it.
+
+Run `node --test tests/*.test.js tests/*.test.mjs` to include health, community and activity guest-list regression tests. Tests mock OpenAI and do not prove a live call. Optional browser QA uses `tests/browser-smoke.mjs` with an existing Playwright installation. See [the bilingual health handoff](docs/HEALTH_AI.md) for routes, request/response fields, consent, limits and the recommendation event contract. Actual event collection, verified provider suitability and activity ranking remain teammate-owned.
+
+健康模块已适配最新 WellDay，并拆成收集、查看、AI 对话三个页面。收集和查看不会调用 AI；用户同意并发消息后才会真实调用 OpenAI。设备数据为虚构数据，不读取真实健康资料。按 `.env.example` 配置 `.env.local` 后用上述 Node 命令运行；无需安装 npm 包。兑换码不是 API Key，真实联调需要有效密钥和额度。自动测试使用模拟响应，不代表真实 API 已调用。队友通过 `health-profile:updated` 事件接收用户明确应用的活动需求，详细中英说明见上述文档。
