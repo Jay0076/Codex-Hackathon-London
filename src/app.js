@@ -12,6 +12,8 @@ const PREFERENCES_KEY = 'wellness-demo-preferences';
 const DEMO_USER_KEY = 'wellday-demo-user';
 const DEMO_GUEST_KEY = 'wellday-demo-guest';
 const HEALTH_PROFILE_KEY = 'wellday-demo-health-profile';
+const QUEST_KEY = 'wellday-14-day-quest-v1';
+const QUEST_WEEK_KEY = 'wellday-14-day-quest-week';
 const exploreState = {
   view: 'list',
   category: 'All',
@@ -89,6 +91,14 @@ function bindPageActions(root, route) {
 }
 
 function bindChallengeActions(root) {
+  root.querySelectorAll('[data-quest-open]').forEach((button) => button.addEventListener('click', () => {
+    const popover = root.querySelector('[data-quest-popover]');
+    if (popover) popover.hidden = false;
+  }));
+  root.querySelector('[data-close-quest-popover]')?.addEventListener('click', () => {
+    const popover = root.querySelector('[data-quest-popover]');
+    if (popover) popover.hidden = true;
+  });
   root.querySelectorAll('[data-add-challenge]').forEach(button => button.addEventListener('click', () => {
     const state = getChallengeState();
     if (!state.activityIds.includes(button.dataset.addChallenge) && state.activityIds.length >= 6) {
@@ -131,6 +141,8 @@ function bindDemoAuthActions(root) {
     });
   });
   root.querySelector('[data-demo-sign-in]')?.addEventListener('click', () => {
+    localStorage.removeItem(QUEST_KEY);
+    localStorage.removeItem(QUEST_WEEK_KEY);
     localStorage.setItem(DEMO_USER_KEY, JSON.stringify({ displayName: 'Alex', mode: 'demo' }));
     localStorage.removeItem(DEMO_GUEST_KEY);
     continueAfterAuth(root);
@@ -138,6 +150,8 @@ function bindDemoAuthActions(root) {
   root.querySelector('[data-demo-sign-up]')?.addEventListener('submit', (event) => {
     event.preventDefault();
     const displayName = new FormData(event.currentTarget).get('displayName').trim().slice(0, 32) || 'PICCA DUO member';
+    localStorage.removeItem(QUEST_KEY);
+    localStorage.removeItem(QUEST_WEEK_KEY);
     localStorage.setItem(DEMO_USER_KEY, JSON.stringify({ displayName, mode: 'demo' }));
     localStorage.removeItem(DEMO_GUEST_KEY);
     continueAfterAuth(root);
@@ -148,6 +162,8 @@ function bindDemoAuthActions(root) {
     localStorage.removeItem(PREFERENCES_KEY);
     localStorage.removeItem(HEALTH_PROFILE_KEY);
     localStorage.removeItem('wellday-snack-challenge-v1');
+    localStorage.removeItem(QUEST_KEY);
+    localStorage.removeItem(QUEST_WEEK_KEY);
     window.location.hash = '/welcome';
   });
 }
@@ -264,7 +280,6 @@ function bindPreferenceActions(root) {
   });
 }
 
-const QUEST_KEY = 'wellday-14-day-quest-v1';
 document.addEventListener('click', (event) => {
   const trigger = event.target.closest('[data-quest-day]');
   if (!trigger) return;
