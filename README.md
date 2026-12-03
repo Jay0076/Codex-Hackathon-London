@@ -6,6 +6,13 @@
 
 An English-language, interactive front-end demo for WellDay, a Thailand health and wellness activity platform. The main member journey is Welcome/Login → Profile → Snack Challenge → Explore. Current activity details are fictional placeholders; Thai-speaking teammates should replace and verify local details.
 
+## Live Demo
+
+The current demo is live at:
+https://picca-qqy8.onrender.com
+
+Hosted on Render from the `main` branch of this repository.
+
 ### Run locally
 
 No package installation is required. From the project folder, run:
@@ -42,6 +49,13 @@ Then open <http://localhost:4173>.
 **线上演示：** [WellDay on Render](https://picca-qqy8.onrender.com/)
 
 这是一个英文界面的 WellDay 泰国健康活动交互式前端 Demo。主要用户流程为：欢迎／登录 → 个人资料 → Snack Challenge → 活动探索。当前活动信息为虚构占位内容；请由泰国队友替换并核验本地信息。
+
+## 在线演示
+
+当前 Demo 已上线：
+https://picca-qqy8.onrender.com
+
+网站由 Render 托管，并从此仓库的 `main` 分支自动部署。
 
 ### 本地运行
 
